@@ -65,7 +65,9 @@
     "fileTooLarge": "حجم {name} كبير جدًا. الحد الأقصى هو {max}.",
     "dropMediaHere": "أسقط الصور أو الصوت أو الفيديو هنا",
     "uploadImage": "رفع صورة",
-    "uploadAudioVideo": "رفع صوت أو فيديو"
+    "uploadAudioVideo": "رفع صوت أو فيديو",
+    "demoBanner": "هذه صفحة مثال من TinyMind، وكل محتواها محفوظ في مستودع GitHub الخاص بالكاتب.",
+    "demoCta": "أنشئ صفحتك باستخدام GitHub"
   },
   "metadata": {
     "title": "TinyMind - اكتب وزامن منشورات مدونتك وأفكارك بتسجيل دخول GitHub بنقرة واحدة",

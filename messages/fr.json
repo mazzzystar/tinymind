@@ -65,7 +65,9 @@
     "fileTooLarge": "{name} est trop volumineux. La limite est de {max}.",
     "dropMediaHere": "Déposez des images, de l'audio ou de la vidéo ici",
     "uploadImage": "Télécharger une image",
-    "uploadAudioVideo": "Télécharger de l'audio ou de la vidéo"
+    "uploadAudioVideo": "Télécharger de l'audio ou de la vidéo",
+    "demoBanner": "Ceci est une page d’exemple TinyMind : tout le contenu est stocké dans le dépôt GitHub de l’auteur.",
+    "demoCta": "Créez la vôtre avec GitHub"
   },
   "metadata": {
     "title": "TinyMind - Écrivez blog et pensées avec GitHub.",

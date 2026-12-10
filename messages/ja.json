@@ -64,7 +64,9 @@
     "fileTooLarge": "{name} は大きすぎます。上限は {max} です。",
     "dropMediaHere": "ここに画像・音声・動画をドロップしてください",
     "uploadImage": "画像をアップロード",
-    "uploadAudioVideo": "音声・動画をアップロード"
+    "uploadAudioVideo": "音声・動画をアップロード",
+    "demoBanner": "TinyMind のサンプルページです。内容はすべて作者自身の GitHub リポジトリに保存されています。",
+    "demoCta": "GitHub でログインして自分のページを作る"
   },
   "metadata": {
     "title": "TinyMind - GitHubでブログと思考を書く。",

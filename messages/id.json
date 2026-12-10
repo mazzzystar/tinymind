@@ -65,7 +65,9 @@
     "fileTooLarge": "{name} terlalu besar. Batasnya {max}.",
     "dropMediaHere": "Jatuhkan gambar, audio, atau video di sini",
     "uploadImage": "Unggah gambar",
-    "uploadAudioVideo": "Unggah audio atau video"
+    "uploadAudioVideo": "Unggah audio atau video",
+    "demoBanner": "Ini adalah halaman contoh TinyMind; semua isinya tersimpan di repositori GitHub milik penulis sendiri.",
+    "demoCta": "Buat milikmu dengan GitHub"
   },
   "metadata": {
     "title": "TinyMind - Tulis blog & pemikiran dengan GitHub.",

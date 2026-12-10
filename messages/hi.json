@@ -65,7 +65,9 @@
     "fileTooLarge": "{name} बहुत बड़ी है। सीमा {max} है।",
     "dropMediaHere": "छवियाँ, ऑडियो या वीडियो यहाँ छोड़ें",
     "uploadImage": "छवि अपलोड करें",
-    "uploadAudioVideo": "ऑडियो या वीडियो अपलोड करें"
+    "uploadAudioVideo": "ऑडियो या वीडियो अपलोड करें",
+    "demoBanner": "यह TinyMind का एक उदाहरण पेज है; सारी सामग्री लेखक के अपने GitHub रिपॉज़िटरी में रहती है।",
+    "demoCta": "GitHub से अपना पेज बनाएं"
   },
   "metadata": {
     "title": "TinyMind - GitHub के साथ ब्लॉग और विचार लिखें।",

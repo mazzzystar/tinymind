@@ -65,7 +65,9 @@
     "fileTooLarge": "{name} is te groot. De limiet is {max}.",
     "dropMediaHere": "Sleep afbeeldingen, audio of video hier naartoe",
     "uploadImage": "Afbeelding uploaden",
-    "uploadAudioVideo": "Audio of video uploaden"
+    "uploadAudioVideo": "Audio of video uploaden",
+    "demoBanner": "Dit is een voorbeeldpagina van TinyMind: alle inhoud staat in de eigen GitHub-repository van de auteur.",
+    "demoCta": "Maak je eigen pagina met GitHub"
   },
   "metadata": {
     "title": "TinyMind - Schrijf blog & gedachten met GitHub.",

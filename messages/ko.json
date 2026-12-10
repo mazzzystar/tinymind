@@ -65,7 +65,9 @@
     "fileTooLarge": "{name} 파일이 너무 큽니다. 최대 {max}까지 가능합니다.",
     "dropMediaHere": "여기에 이미지, 오디오 또는 동영상을 드롭하세요",
     "uploadImage": "이미지 업로드",
-    "uploadAudioVideo": "오디오 또는 동영상 업로드"
+    "uploadAudioVideo": "오디오 또는 동영상 업로드",
+    "demoBanner": "TinyMind 예시 페이지입니다. 모든 글은 작성자의 GitHub 저장소에 저장됩니다.",
+    "demoCta": "GitHub로 로그인하고 내 페이지 만들기"
   },
   "metadata": {
     "title": "TinyMind - GitHub로 블로그 및 생각 작성하기.",

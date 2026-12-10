@@ -4,7 +4,16 @@ import { memo } from "react";
 import type { BlogPost } from "@/lib/contentTypes";
 import { BlogIndex } from "@/components/shared/BlogIndex";
 
-function PublicBlogListComponent({ posts, username }: { posts: BlogPost[]; username: string }) {
+function PublicBlogListComponent({
+  posts,
+  username,
+  basePath = `/${username}`,
+}: {
+  posts: BlogPost[];
+  username: string;
+  /** Where this profile lives: `/${username}`, or `/demo`. */
+  basePath?: string;
+}) {
   if (posts.length === 0) {
     return (
       <div className="py-16 text-center">
@@ -16,7 +25,7 @@ function PublicBlogListComponent({ posts, username }: { posts: BlogPost[]; usern
 
   return (
     <div className="pb-16 pt-10">
-      <BlogIndex posts={posts} hrefFor={(post) => `/${username}/blog/${encodeURIComponent(post.id)}`} />
+      <BlogIndex posts={posts} hrefFor={(post) => `${basePath}/blog/${encodeURIComponent(post.id)}`} />
     </div>
   );
 }

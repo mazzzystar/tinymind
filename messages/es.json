@@ -65,7 +65,9 @@
     "fileTooLarge": "{name} es demasiado grande. El límite es {max}.",
     "dropMediaHere": "Suelta aquí imágenes, audio o vídeo",
     "uploadImage": "Subir imagen",
-    "uploadAudioVideo": "Subir audio o vídeo"
+    "uploadAudioVideo": "Subir audio o vídeo",
+    "demoBanner": "Esta es una página de ejemplo de TinyMind: todo el contenido vive en el repositorio de GitHub del autor.",
+    "demoCta": "Crea la tuya con GitHub"
   },
   "metadata": {
     "title": "TinyMind - Escribe blog y pensamientos con GitHub.",

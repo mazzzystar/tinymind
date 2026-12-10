@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { PRIMARY_BUTTON } from "@/components/shared/readingStyles";
 import { Github } from "lucide-react";
@@ -27,9 +28,7 @@ const GitHubSignInButton = () => {
           {t("signInWithGitHub")}
         </button>
         <p className="text-sm text-ink-soft underline decoration-rule-strong underline-offset-[3px] hover:decoration-ink">
-          <a href="https://tinymind.me/mazzzystar" target="_blank" rel="noopener noreferrer">
-            {t("demoPage")}
-          </a>
+          <Link href="/demo">{t("demoPage")}</Link>
         </p>
       </div>
     </div>

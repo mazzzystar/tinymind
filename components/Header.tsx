@@ -8,12 +8,14 @@ import { FaGithub } from "react-icons/fa";
 import ChromeIcon from "@/components/icons/ChromeIcon";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
+import { DEMO_BASE, DEMO_OWNER, isDemoPath } from "@/lib/demoProfile";
 
 const APP_ROUTES = new Set([
   "_next",
   "api",
   "about",
   "blog",
+  "demo",
   "editor",
   "login",
   "thoughts",
@@ -36,8 +38,10 @@ export default function Header({
   const { data: session, status } = useSession();
   const pathname = usePathname();
   const t = useTranslations("HomePage");
-  // The profile being viewed, if any.
+  // The profile being viewed, if any: a user's public pages, or the demo,
+  // which shows a real author's writing under /demo.
   const profile = useMemo(() => {
+    if (isDemoPath(pathname)) return { owner: DEMO_OWNER, base: DEMO_BASE };
     const username = propUsername ?? publicUsernameFromPath(pathname);
     return username ? { owner: username, base: `/${username}` } : null;
   }, [pathname, propUsername]);
