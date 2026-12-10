@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { profileUrl } from "@/lib/seo";
 import PublicThoughtsList from "@/components/PublicThoughtsList";
 import { getPublicThoughts, isPublicProfileNotFound } from "@/lib/publicData";
 import { notFound } from "next/navigation";
@@ -12,8 +13,9 @@ export async function generateMetadata({
   params: Promise<{ username: string }>;
 }): Promise<Metadata> {
   const { username } = await params;
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://tinymind.me";
-  const canonicalUrl = `${baseUrl}/${username}/thoughts`;
+  const canonicalUrl = profileUrl(username, "/thoughts");
+  // A page with nothing on it should not be indexed; its links still count.
+  const empty = await getPublicThoughts(username).then((thoughts) => thoughts.length === 0, () => false);
 
   return {
     title: `${username}'s Thoughts - TinyMind`,
@@ -33,7 +35,7 @@ export async function generateMetadata({
       title: `${username}'s Thoughts`,
       description: `Explore quick thoughts and ideas by ${username} on TinyMind.`,
     },
-    robots: {
+    robots: empty ? { index: false, follow: true } : {
       index: true,
       follow: true,
       googleBot: {

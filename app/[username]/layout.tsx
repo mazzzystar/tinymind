@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getIconUrlsForUsername } from "@/lib/githubApi";
 import { usernameSchema } from "@/lib/validation";
+import { profileUrl } from "@/lib/seo";
 import { assertPublicProfile, isPublicProfileNotFound } from "@/lib/publicData";
 
 export async function generateMetadata({
@@ -22,8 +23,7 @@ export async function generateMetadata({
     throw error;
   }
   const { iconPath } = await getIconUrlsForUsername(username);
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://tinymind.me";
-  const canonicalUrl = `${baseUrl}/${username}`;
+  const canonicalUrl = profileUrl(username);
 
   return {
     title: `${username}'s TinyMind Blog`,

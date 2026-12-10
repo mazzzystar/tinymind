@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { profileUrl } from "@/lib/seo";
 import { ArticleView } from "@/components/shared/ArticleView";
 import { getPublicAboutPage, isPublicProfileNotFound } from "@/lib/publicData";
 import { notFound } from "next/navigation";
@@ -12,8 +13,9 @@ export async function generateMetadata({
   params: Promise<{ username: string }>;
 }): Promise<Metadata> {
   const { username } = await params;
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://tinymind.me";
-  const canonicalUrl = `${baseUrl}/${username}/about`;
+  const canonicalUrl = profileUrl(username, "/about");
+  // A page with nothing on it should not be indexed; its links still count.
+  const empty = await getPublicAboutPage(username).then((about) => !about || !about.content.trim(), () => false);
 
   return {
     title: `About ${username} - TinyMind`,
@@ -33,7 +35,7 @@ export async function generateMetadata({
       title: `About ${username}`,
       description: `Learn more about ${username} on TinyMind.`,
     },
-    robots: {
+    robots: empty ? { index: false, follow: true } : {
       index: true,
       follow: true,
       googleBot: {

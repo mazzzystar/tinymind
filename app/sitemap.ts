@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next'
 import type { Octokit } from '@octokit/rest'
 import { createOctokit } from '@/lib/octokit'
+import { parseFrontmatter } from '@/lib/githubApi'
 
 const BASE_URL = 'https://tinymind.me'
 const PUBLIC_REPO = 'tinymind-blog'
@@ -14,14 +15,25 @@ interface DiscoveredUser {
   updatedAt: string
 }
 
-interface DiscoveredPost extends DiscoveredUser {
+interface DiscoveredPost {
   id: string
+  date: string
+  /** Front matter `canonical:` pointing at another site: that copy is not ours to list. */
+  canonicalElsewhere: boolean
 }
 
-interface BlogTreeResult {
-  object: {
-    entries?: Array<{ name: string; type: string }>
-  } | null
+interface DiscoveredProfile extends DiscoveredUser {
+  /** False when GitHub could not be read for this user: list everything, as before. */
+  known: boolean
+  posts: DiscoveredPost[]
+  hasThoughts: boolean
+  hasAbout: boolean
+}
+
+interface ProfileQueryResult {
+  blog: { entries?: Array<{ name: string; type: string; object: { text?: string } | null }> } | null
+  thoughts: { byteSize?: number } | null
+  about: { byteSize?: number } | null
 }
 
 function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {
@@ -80,14 +92,18 @@ async function discoverUsers(octokit: Octokit): Promise<DiscoveredUser[]> {
   return Array.from(users.values())
 }
 
-/** One GraphQL request enumerates the blog trees for a whole batch of users. */
-async function discoverPosts(
+/**
+ * What each profile actually contains: its posts (with the date and any
+ * canonical from their front matter), and whether thoughts and an about page
+ * exist. One GraphQL request covers a batch of users.
+ */
+async function discoverProfiles(
   octokit: Octokit,
   users: DiscoveredUser[]
-): Promise<DiscoveredPost[]> {
-  const batchSize = 100
+): Promise<DiscoveredProfile[]> {
+  // Post bodies come back with the tree, so keep batches modest.
+  const batchSize = 25
   const batches: DiscoveredUser[][] = []
-
   for (let offset = 0; offset < users.length; offset += batchSize) {
     batches.push(users.slice(offset, offset + batchSize))
   }
@@ -100,9 +116,11 @@ async function discoverPosts(
       .map(
         (_, index) => `
           repo${index}: repository(owner: $owner${index}, name: $repo${index}) {
-            object(expression: "HEAD:content/blog") {
-              ... on Tree { entries { name type } }
+            blog: object(expression: "HEAD:content/blog") {
+              ... on Tree { entries { name type object { ... on Blob { text } } } }
             }
+            thoughts: object(expression: "HEAD:content/thoughts.json") { ... on Blob { byteSize } }
+            about: object(expression: "HEAD:content/about.md") { ... on Blob { byteSize } }
           }
         `
       )
@@ -114,25 +132,42 @@ async function discoverPosts(
       ])
     )
 
+    let data: Record<string, ProfileQueryResult | null>
     try {
-      const data = await octokit.graphql<Record<string, BlogTreeResult | null>>(
+      data = await octokit.graphql<Record<string, ProfileQueryResult | null>>(
         `query(${declarations}) { ${repositories} }`,
         variables
       )
-      return batch.flatMap((user, index) => {
-        const posts: DiscoveredPost[] = []
-        for (const entry of data[`repo${index}`]?.object?.entries ?? []) {
-          if (entry.type === 'blob' && entry.name.endsWith('.md') && entry.name !== '.gitkeep') {
-            posts.push({ ...user, id: entry.name.replace(/\.md$/, '') })
-          }
-        }
-        return posts
-      })
     } catch (error) {
-      // Keep the rest of the sitemap useful if one batch changes during crawl.
-      console.error(`Sitemap: post discovery failed for batch ${batchIndex + 1}:`, error)
-      return []
+      // A repository found by search can be gone by now (renamed or deleted
+      // account). GraphQL then reports NOT_FOUND for that one alias but still
+      // returns everyone else's data, so keep it.
+      const partial = (error as { data?: Record<string, ProfileQueryResult | null> }).data
+      if (!partial) {
+        console.error(`Sitemap: profile discovery failed for batch ${batchIndex + 1}:`, error)
+        return batch.map((user): DiscoveredProfile => ({ ...user, known: false, posts: [], hasThoughts: true, hasAbout: true }))
+      }
+      data = partial
     }
+
+    return batch.map((user, index): DiscoveredProfile => {
+      const repo = data[`repo${index}`]
+      const posts: DiscoveredPost[] = []
+      for (const entry of repo?.blog?.entries ?? []) {
+        if (entry.type !== 'blob' || !entry.name.endsWith('.md') || entry.name === '.gitkeep') continue
+        const id = entry.name.replace(/\.md$/, '')
+        const { date, canonical } = parseFrontmatter(entry.object?.text ?? '', id, user.updatedAt)
+        posts.push({ id, date, canonicalElsewhere: !!canonical && new URL(canonical).host !== new URL(BASE_URL).host })
+      }
+      return {
+        ...user,
+        known: true,
+        posts,
+        // "[]" is an empty thoughts.json.
+        hasThoughts: (repo?.thoughts?.byteSize ?? 0) > 4,
+        hasAbout: (repo?.about?.byteSize ?? 0) > 0,
+      }
+    })
   }))
 
   return discovered.flat()
@@ -159,32 +194,47 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return staticPages
   }
 
-  const userPages: MetadataRoute.Sitemap = users.flatMap(({ login, updatedAt }) => {
-    const lastModified = new Date(updatedAt)
-    return [
-      { url: `${BASE_URL}/${login}`, lastModified, changeFrequency: 'weekly' as const, priority: 0.8 },
-      { url: `${BASE_URL}/${login}/blog`, lastModified, changeFrequency: 'weekly' as const, priority: 0.7 },
-      { url: `${BASE_URL}/${login}/thoughts`, lastModified, changeFrequency: 'weekly' as const, priority: 0.6 },
-      { url: `${BASE_URL}/${login}/about`, lastModified, changeFrequency: 'monthly' as const, priority: 0.5 },
-    ]
-  })
-
-  let discoveredPosts: DiscoveredPost[] = []
+  let profiles: DiscoveredProfile[]
   try {
-    discoveredPosts = await withTimeout(discoverPosts(octokit, users), 20_000, 'Post discovery')
+    profiles = await withTimeout(discoverProfiles(octokit, users), 25_000, 'Profile discovery')
   } catch (error) {
-    console.error('Sitemap: post discovery failed, emitting profile pages only:', error)
+    console.error('Sitemap: profile discovery failed, listing every profile page:', error)
+    profiles = users.map((user) => ({ ...user, known: false, posts: [], hasThoughts: true, hasAbout: true }))
   }
-  const postPages: MetadataRoute.Sitemap = discoveredPosts.map(({ login, id, updatedAt }) => ({
-    url: `${BASE_URL}/${login}/blog/${encodeURIComponent(id)}`,
-    lastModified: new Date(updatedAt),
-    changeFrequency: 'monthly',
-    priority: 0.6,
-  }))
+
+  // GitHub logins are case-insensitive and pages declare lowercase canonicals,
+  // so list the same lowercase URLs.
+  const userPages: MetadataRoute.Sitemap = []
+  const postPages: MetadataRoute.Sitemap = []
+  for (const profile of profiles) {
+    const base = `${BASE_URL}/${profile.login.toLowerCase()}`
+    const ownPosts = profile.posts.filter((post) => !post.canonicalElsewhere)
+    const latest = ownPosts.reduce((max, post) => (post.date > max ? post.date : max), '')
+    const lastModified = new Date(latest || profile.updatedAt)
+    // Empty pages are noindex (see the profile pages), so they stay out of here too.
+    if (!profile.known || profile.posts.length > 0) {
+      userPages.push(
+        { url: base, lastModified, changeFrequency: 'weekly', priority: 0.8 },
+        { url: `${base}/blog`, lastModified, changeFrequency: 'weekly', priority: 0.7 }
+      )
+    }
+    if (profile.hasThoughts) {
+      userPages.push({ url: `${base}/thoughts`, lastModified: new Date(profile.updatedAt), changeFrequency: 'weekly', priority: 0.6 })
+    }
+    if (profile.hasAbout) {
+      userPages.push({ url: `${base}/about`, lastModified: new Date(profile.updatedAt), changeFrequency: 'monthly', priority: 0.5 })
+    }
+    for (const post of ownPosts) {
+      postPages.push({
+        url: `${base}/blog/${encodeURIComponent(post.id)}`,
+        lastModified: new Date(post.date),
+        changeFrequency: 'monthly',
+        priority: 0.6,
+      })
+    }
+  }
 
   const sitemap = [...staticPages, ...userPages, ...postPages].slice(0, 50_000)
-  console.log(
-    `Sitemap: ${users.length} users and ${discoveredPosts.length} posts discovered, ${sitemap.length} URLs`
-  )
+  console.log(`Sitemap: ${users.length} users, ${postPages.length} posts, ${sitemap.length} URLs`)
   return sitemap
 }

@@ -1,0 +1,18 @@
+# TinyMind
+
+> TinyMind is a writing tool for blog posts and short thoughts. Authors sign in with GitHub and write in the browser; everything they publish is committed to a public repository named `tinymind-blog` in their own GitHub account, and TinyMind renders it as a public profile.
+
+## Pages
+
+- [Example profile](https://tinymind.me/demo): what a TinyMind profile looks like.
+- [Sitemap](https://tinymind.me/sitemap.xml): every public profile page and post.
+- [Source code](https://github.com/mazzzystar/tinymind)
+
+## How public profiles are organised
+
+- `https://tinymind.me/<github-username>`: the author's blog index
+- `https://tinymind.me/<github-username>/blog/<post-id>`: a blog post
+- `https://tinymind.me/<github-username>/thoughts`: short thoughts, newest first
+- `https://tinymind.me/<github-username>/about`: about the author
+
+Each post is the author's own writing, and its source is `content/blog/<post-id>.md` in `https://github.com/<github-username>/tinymind-blog`. When a post page declares a canonical URL on another site, the post is a copy and the canonical URL is the original.

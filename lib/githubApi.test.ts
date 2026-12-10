@@ -68,3 +68,15 @@ describe("prepareMediaUpload", () => {
     });
   });
 });
+
+describe("front matter canonical", () => {
+  it("reads an absolute canonical and ignores anything else", async () => {
+    const { parseFrontmatter } = await import("./githubApi");
+    const fm = (line: string) => `---\ntitle: "T"\ndate: 2024-09-23\n${line}\n---\nbody`;
+    expect(parseFrontmatter(fm("canonical: https://mazzzystar.com/ai-girlfriend-product"), "x", "d").canonical).toBe("https://mazzzystar.com/ai-girlfriend-product");
+    expect(parseFrontmatter(fm('canonical: "https://mazzzystar.com/a"'), "x", "d").canonical).toBe("https://mazzzystar.com/a");
+    expect(parseFrontmatter(fm("canonical: /relative"), "x", "d").canonical).toBeUndefined();
+    expect(parseFrontmatter(fm("canonical: javascript:alert(1)"), "x", "d").canonical).toBeUndefined();
+    expect(parseFrontmatter(fm(""), "x", "d").canonical).toBeUndefined();
+  });
+});

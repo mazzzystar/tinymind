@@ -9,15 +9,18 @@ export function ArticleView({
   title,
   meta,
   actions,
+  lang,
   children,
 }: {
   title: React.ReactNode;
   meta?: React.ReactNode;
   actions?: React.ReactNode;
+  /** Language of the writing (the page's <html lang> follows the visitor's UI language). */
+  lang?: string;
   children: React.ReactNode;
 }) {
   return (
-    <article className="mx-auto max-w-[660px] px-5 pb-16 pt-10 sm:pt-14">
+    <article lang={lang} className="mx-auto max-w-[660px] px-5 pb-16 pt-10 sm:pt-14">
       <header className="mb-9">
         <h1 className="text-balance font-serif text-[30px] font-normal leading-[1.22] tracking-[-0.01em] text-ink sm:text-[38px]">
           {title}

@@ -49,21 +49,45 @@ async function getDefaultBranch(octokit: Octokit, owner: string, repo: string): 
  * RangeError. Callers wrap this in catch blocks that drop the post, so the
  * post vanished from every listing with no error and no log.
  */
-function parseFrontmatter(
+export function parseFrontmatter(
   content: string,
   fallbackTitle: string,
   fallbackDate: string
-): { title: string; date: string } {
+): { title: string; date: string; canonical?: string } {
   const block = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const frontmatter = block ? block[1] : '';
 
   const titleMatch = frontmatter.match(/^title:\s*(.+)$/m);
   const dateMatch = frontmatter.match(/^date:\s*(.+)$/m);
+  const canonicalMatch = frontmatter.match(/^canonical:\s*(.+)$/m);
 
   return {
     title: titleMatch ? unquoteYamlScalar(titleMatch[1].trim()) : fallbackTitle,
     date: toIsoDate(dateMatch?.[1], fallbackDate),
+    canonical: absoluteHttpUrl(canonicalMatch ? unquoteYamlScalar(canonicalMatch[1].trim()) : undefined),
   };
+}
+
+/** Only absolute http(s) URLs may become a canonical link. */
+function absoluteHttpUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value.replace(/^['"]|['"]$/g, ''));
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Front matter lines other than title and date (canonical, tags, ...), so
+ * that editing a post in TinyMind does not silently drop fields the author
+ * added in the repository.
+ */
+function extraFrontmatterLines(content: string): string[] {
+  const block = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!block) return [];
+  return block[1].split(/\r?\n/).filter((line) => line.trim() && !/^(title|date):/.test(line));
 }
 
 /** Titles are written as JSON strings; older posts stored them raw. Accept both. */
@@ -87,8 +111,8 @@ function unquoteYamlScalar(value: string): string {
  * leading '#' reads as a comment, and an embedded newline could inject a second
  * date: key that the reader would then prefer. JSON strings are valid YAML.
  */
-function serializeFrontmatter(title: string, date: string): string {
-  return `---\ntitle: ${JSON.stringify(title)}\ndate: ${date}\n---\n`;
+function serializeFrontmatter(title: string, date: string, extraLines: string[] = []): string {
+  return `---\ntitle: ${JSON.stringify(title)}\ndate: ${date}\n${extraLines.map((line) => `${line}\n`).join('')}---\n`;
 }
 
 function toIsoDate(raw: string | undefined, fallback: string): string {
@@ -366,8 +390,8 @@ async function getBlogPostsRest(octokit: Octokit, owner: string, repo: string): 
 
           const content = Buffer.from(contentResponse.data.content, 'base64').toString('utf-8');
           const id = file.name.replace(/\.md$/, '');
-          const { title, date } = parseFrontmatter(content, id, new Date().toISOString());
-          return { id, title, content, date };
+          const { title, date, canonical } = parseFrontmatter(content, id, new Date().toISOString());
+          return { id, title, content, date, canonical };
         })
     );
 
@@ -406,9 +430,9 @@ export async function getBlogPost(id: string, accessToken: string): Promise<Blog
 
     const content = Buffer.from(contentResponse.data.content, 'base64').toString('utf-8');
 
-    const { title, date } = parseFrontmatter(content, id, new Date().toISOString());
+    const { title, date, canonical } = parseFrontmatter(content, id, new Date().toISOString());
 
-    return { id, title, content, date };
+    return { id, title, content, date, canonical };
   } catch (error) {
     if (isGitHubError(error) && error.status === 404) {
       return null;
@@ -719,7 +743,7 @@ export async function updateBlogPost(
       new Date().toISOString()
     );
 
-    const updatedContent = `${serializeFrontmatter(title, date)}\n${content}`;
+    const updatedContent = `${serializeFrontmatter(title, date, extraFrontmatterLines(existingContent))}\n${content}`;
 
     // Check if the title has changed
     const newId = generateSafeId(title);
@@ -982,8 +1006,8 @@ async function postsFromTree(
           content = Buffer.from(response.data.content, 'base64').toString('utf-8');
         }
         const id = entry.name.replace(/\.md$/, '');
-        const { title, date } = parseFrontmatter(content, id, now);
-        return { id, title, content, date };
+        const { title, date, canonical } = parseFrontmatter(content, id, now);
+        return { id, title, content, date, canonical };
       })
   );
   return posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
@@ -1026,9 +1050,9 @@ export async function getBlogPostsPublic(octokit: Octokit, owner: string, repo: 
       }
       const content = Buffer.from(contentResponse.data.content, 'base64').toString('utf-8');
       const id = file.name.replace(/\.md$/, '');
-      const { title, date } = parseFrontmatter(content, id, new Date().toISOString());
+      const { title, date, canonical } = parseFrontmatter(content, id, new Date().toISOString());
 
-      return { id, title, content, date };
+      return { id, title, content, date, canonical };
     });
 
     // Wait for all promises to resolve
