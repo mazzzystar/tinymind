@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { deleteThought, createBlogPost, createThought, getBlogPosts, getThoughts, updateThought, deleteBlogPost, updateBlogPost, getBlogPost, getAboutPage, createAboutPage, updateAboutPage, uploadImage, getUserLogin } from '@/lib/githubApi';
+import { deleteThought, createBlogPost, createThought, getBlogPosts, getThoughts, updateThought, deleteBlogPost, updateBlogPost, getBlogPost, getAboutPage, createAboutPage, updateAboutPage, uploadImage, getUserLogin, prepareMediaUpload } from '@/lib/githubApi';
+import { classifyUpload, formatMegabytes, SERVER_IMAGE_MAX_BYTES } from '@/lib/media';
 import { createErrorResponse, ErrorCodes } from '@/lib/apiErrors';
-import { blogPostSchema, thoughtSchema, aboutPageSchema, blogIdSchema, thoughtIdSchema, apiActionSchema } from '@/lib/validation';
+import { blogPostSchema, thoughtSchema, aboutPageSchema, blogIdSchema, thoughtIdSchema, apiActionSchema, mediaUploadSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic'; // Disable caching for this route
 export const revalidate = 60; // Revalidate every 60 seconds
@@ -41,18 +42,18 @@ export async function POST(request: NextRequest) {
           );
         }
 
-        // Validate file type
-        if (!file.type.startsWith('image/')) {
+        // Audio, video and large images never come through here: the browser
+        // uploads them to GitHub directly after prepareMediaUpload.
+        if (classifyUpload(file.type, file.name)?.kind !== 'image') {
           return NextResponse.json(
             { error: 'Only image files are allowed', code: ErrorCodes.BAD_REQUEST },
             { status: 400, headers }
           );
         }
 
-        // Validate file size (max 10MB)
-        if (file.size > 10 * 1024 * 1024) {
+        if (file.size > SERVER_IMAGE_MAX_BYTES) {
           return NextResponse.json(
-            { error: 'File size must be less than 10MB', code: ErrorCodes.BAD_REQUEST },
+            { error: `File size must be less than ${formatMegabytes(SERVER_IMAGE_MAX_BYTES)}`, code: ErrorCodes.BAD_REQUEST },
             { status: 400, headers }
           );
         }
@@ -131,6 +132,12 @@ export async function POST(request: NextRequest) {
         const validated = aboutPageSchema.parse({ content: data.content });
         await updateAboutPage(validated.content, session.accessToken);
         return NextResponse.json({ message: 'About page updated successfully' }, { headers });
+      }
+
+      case 'prepareMediaUpload': {
+        const file = mediaUploadSchema.parse(data);
+        const target = await prepareMediaUpload(file, session.accessToken);
+        return NextResponse.json(target, { headers });
       }
 
       default:

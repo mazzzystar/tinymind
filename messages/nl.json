@@ -58,7 +58,14 @@
     "blogTitle": "'s TinyMind Blog",
     "blogShortTitle": "'s Blog",
     "blogDescription": "Schrijf en synchroniseer blogs in Markdown met gegevens opgeslagen in GitHub.",
-    "demoPage": "Demopagina"
+    "demoPage": "Demopagina",
+    "mediaUploaded": "Audio/video succesvol geüpload",
+    "mediaUploadFailed": "Uploaden van audio/video mislukt",
+    "unsupportedFileType": "{name} kan niet worden geüpload. Ondersteund: afbeeldingen, audio (MP3, M4A, WAV…) en video (MP4, MOV, WebM).",
+    "fileTooLarge": "{name} is te groot. De limiet is {max}.",
+    "dropMediaHere": "Sleep afbeeldingen, audio of video hier naartoe",
+    "uploadImage": "Afbeelding uploaden",
+    "uploadAudioVideo": "Audio of video uploaden"
   },
   "metadata": {
     "title": "TinyMind - Schrijf blog & gedachten met GitHub.",

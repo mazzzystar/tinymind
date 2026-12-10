@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PublicBlogPostContent } from "@/components/PublicBlogPostContent";
 import { getPublicBlogPosts, isPublicProfileNotFound } from "@/lib/publicData";
 import { decodeRouteSegment, stripFrontmatter } from "@/lib/content";
+import { mediaKindFromUrl } from "@/lib/media";
 
 export default async function PublicBlogPost({
   params,
@@ -53,9 +54,13 @@ export async function generateMetadata({
         .join(". ")
         .slice(0, 200) + "...";
 
-    // Find the first image in the content
-    const imageMatch = contentWithoutFrontmatter.match(/!\[.*?\]\((.*?)\)/);
-    let imageUrl = imageMatch ? imageMatch[1] : "/icon.jpg";
+    // Find the first image in the content. ![](...) also embeds audio and
+    // video, which cannot be an og:image, so skip those.
+    const firstImage = Array.from(
+      contentWithoutFrontmatter.matchAll(/!\[.*?\]\((.*?)\)/g),
+      (match) => match[1]
+    ).find((src) => mediaKindFromUrl(src) === "image");
+    let imageUrl = firstImage ?? "/icon.jpg";
 
     // If the image URL is relative, make it absolute
     if (imageUrl.startsWith("/")) {

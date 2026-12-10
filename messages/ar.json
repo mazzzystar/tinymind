@@ -58,7 +58,14 @@
     "blogTitle": " مدونة TinyMind الخاصة بـ",
     "blogShortTitle": " مدونة",
     "blogDescription": "اكتب وزامن المدونة بصيغة Markdown مع تخزين البيانات في GitHub.",
-    "demoPage": "صفحة العرض التوضيحي"
+    "demoPage": "صفحة العرض التوضيحي",
+    "mediaUploaded": "تم رفع الصوت/الفيديو بنجاح",
+    "mediaUploadFailed": "فشل في رفع الصوت/الفيديو",
+    "unsupportedFileType": "لا يمكن رفع {name}. الصيغ المدعومة: الصور، والصوت (MP3 وM4A وWAV…)، والفيديو (MP4 وMOV وWebM).",
+    "fileTooLarge": "حجم {name} كبير جدًا. الحد الأقصى هو {max}.",
+    "dropMediaHere": "أسقط الصور أو الصوت أو الفيديو هنا",
+    "uploadImage": "رفع صورة",
+    "uploadAudioVideo": "رفع صوت أو فيديو"
   },
   "metadata": {
     "title": "TinyMind - اكتب وزامن منشورات مدونتك وأفكارك بتسجيل دخول GitHub بنقرة واحدة",

@@ -5,7 +5,7 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { SyntaxHighlighter } from "@/components/shared/syntaxHighlighter";
 import { tomorrow } from "react-syntax-highlighter/dist/esm/styles/prism";
-import { transformGithubImageUrl } from "@/lib/urlUtils";
+import { MarkdownMedia } from "@/components/shared/MarkdownMedia";
 import { containsMath } from "@/lib/markdown";
 import "katex/dist/katex.min.css";
 
@@ -52,20 +52,7 @@ export function ServerMarkdownRenderer({ content }: { content: string }) {
             {children}
           </div>
         ),
-        img: (props) => {
-          const transformedSrc = transformGithubImageUrl(props.src);
-          // Markdown authors control dimensions, so next/image cannot infer a
-          // stable aspect ratio here. Native lazy loading avoids blocking LCP.
-          return (
-            <img
-              {...props}
-              src={transformedSrc}
-              alt={props.alt || "image"}
-              loading="lazy"
-              decoding="async"
-            />
-          );
-        },
+        img: MarkdownMedia,
       }}
     >
       {content}

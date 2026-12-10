@@ -57,7 +57,14 @@
     "blogTitle": " の TinyMind ブログ",
     "blogShortTitle": " のブログ",
     "blogDescription": "GitHubに保存されたデータでMarkdownでブログを書いて同期します。",
-    "demoPage": "デモページ"
+    "demoPage": "デモページ",
+    "mediaUploaded": "音声・動画をアップロードしました",
+    "mediaUploadFailed": "音声・動画のアップロードに失敗しました",
+    "unsupportedFileType": "{name} はアップロードできません。対応形式は画像、音声（MP3、M4A、WAV など）、動画（MP4、MOV、WebM）です。",
+    "fileTooLarge": "{name} は大きすぎます。上限は {max} です。",
+    "dropMediaHere": "ここに画像・音声・動画をドロップしてください",
+    "uploadImage": "画像をアップロード",
+    "uploadAudioVideo": "音声・動画をアップロード"
   },
   "metadata": {
     "title": "TinyMind - GitHubでブログと思考を書く。",

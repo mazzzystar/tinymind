@@ -1,3 +1,5 @@
+import { bumpOwnerGeneration } from './edgeCache';
+
 // In-memory cache for API responses with LRU eviction
 interface CacheEntry<T> {
   data: T;
@@ -282,11 +284,20 @@ export function registerInvalidatableCache<T>(cache: BoundedCache<T>): void {
   registeredCaches.push(cache as unknown as BoundedCache<unknown>);
 }
 
-/** Call after any write, so the author's next read reflects it. */
-export function invalidateOwner(owner: string): void {
+/**
+ * Call (and await) after any write, so the author's next read reflects it and
+ * readers stop getting the owner's pages from the edge cache.
+ */
+export async function invalidateOwner(owner: string): Promise<void> {
   apiCache.invalidateUser(owner);
   for (const cache of registeredCaches) {
     cache.invalidateOwner(owner);
+  }
+  try {
+    await bumpOwnerGeneration(owner);
+  } catch (error) {
+    // The write itself succeeded; a stale page for up to FRESH_MS is the cost.
+    console.error(`Could not invalidate edge cache for ${owner}:`, error);
   }
 }
 

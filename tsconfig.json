@@ -37,6 +37,10 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".open-next",
+    // Imports the multi-megabyte generated .open-next/worker.js; bundled and
+    // checked by wrangler. Its logic lives in lib/edgeCache.ts, which is checked.
+    "worker.ts"
   ]
 }

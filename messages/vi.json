@@ -58,7 +58,14 @@
     "blogTitle": " Blog TinyMind của",
     "blogShortTitle": " Blog của",
     "blogDescription": "Viết và đồng bộ hóa blog bằng Markdown với dữ liệu được lưu trữ trong GitHub.",
-    "demoPage": "Trang Demo"
+    "demoPage": "Trang Demo",
+    "mediaUploaded": "Tải lên âm thanh/video thành công",
+    "mediaUploadFailed": "Tải lên âm thanh/video thất bại",
+    "unsupportedFileType": "Không thể tải lên {name}. Chỉ hỗ trợ hình ảnh, âm thanh (MP3, M4A, WAV…) và video (MP4, MOV, WebM).",
+    "fileTooLarge": "{name} quá lớn. Giới hạn là {max}.",
+    "dropMediaHere": "Thả hình ảnh, âm thanh hoặc video vào đây",
+    "uploadImage": "Tải lên hình ảnh",
+    "uploadAudioVideo": "Tải lên âm thanh hoặc video"
   },
   "metadata": {
     "title": "TinyMind - Viết blog và suy nghĩ với GitHub.",

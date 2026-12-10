@@ -59,7 +59,14 @@
       "blogTitle": " 的 TinyMind 博客",
       "blogShortTitle": " 的博客",
       "blogDescription": "使用Markdown编写博客并同步，数据存储在GitHub中。",
-      "demoPage": "演示页面"
+      "demoPage": "演示页面",
+      "mediaUploaded": "音视频上传成功",
+      "mediaUploadFailed": "音视频上传失败",
+      "unsupportedFileType": "无法上传 {name}：仅支持图片、音频（MP3、M4A、WAV 等）和视频（MP4、MOV、WebM）",
+      "fileTooLarge": "{name} 太大了，上限是 {max}",
+      "dropMediaHere": "将图片、音频或视频拖放到这里",
+      "uploadImage": "上传图片",
+      "uploadAudioVideo": "上传音频或视频"
     },
     "metadata": {
       "title": "TinyMind - 使用GitHub编写博客和想法。",

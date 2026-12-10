@@ -58,7 +58,14 @@
     "blogTitle": " का TinyMind ब्लॉग",
     "blogShortTitle": " का ब्लॉग",
     "blogDescription": "GitHub में संग्रहीत डेटा के साथ Markdown में ब्लॉग लिखें और सिंक करें।",
-    "demoPage": "डेमो पेज"
+    "demoPage": "डेमो पेज",
+    "mediaUploaded": "ऑडियो/वीडियो सफलतापूर्वक अपलोड किया गया",
+    "mediaUploadFailed": "ऑडियो/वीडियो अपलोड करने में विफल",
+    "unsupportedFileType": "{name} अपलोड नहीं किया जा सकता। केवल छवियाँ, ऑडियो (MP3, M4A, WAV…) और वीडियो (MP4, MOV, WebM) समर्थित हैं।",
+    "fileTooLarge": "{name} बहुत बड़ी है। सीमा {max} है।",
+    "dropMediaHere": "छवियाँ, ऑडियो या वीडियो यहाँ छोड़ें",
+    "uploadImage": "छवि अपलोड करें",
+    "uploadAudioVideo": "ऑडियो या वीडियो अपलोड करें"
   },
   "metadata": {
     "title": "TinyMind - GitHub के साथ ब्लॉग और विचार लिखें।",

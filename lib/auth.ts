@@ -2,7 +2,7 @@ import { getServerSession } from "next-auth/next"
 import { NextAuthOptions } from "next-auth"
 import GithubProvider from "next-auth/providers/github"
 import { Session } from "next-auth"
-import { getUserLogin } from "./githubApi"
+import { getUserLogin, rememberLogin } from "./githubApi"
 
 declare module "next-auth" {
   interface Session {
@@ -66,6 +66,10 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       session.accessToken = token.accessToken as string
+      // Lets every API call skip asking GitHub who the token belongs to.
+      if (typeof token.accessToken === "string" && typeof token.username === "string") {
+        await rememberLogin(token.accessToken, token.username)
+      }
       if (session.user && typeof token.username === "string") {
         session.user.username = token.username
       }

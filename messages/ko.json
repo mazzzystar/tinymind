@@ -58,7 +58,14 @@
     "blogTitle": "의 TinyMind 블로그",
     "blogShortTitle": "의 블로그",
     "blogDescription": "GitHub에 저장된 데이터로 Markdown으로 블로그를 작성하고 동기화합니다.",
-    "demoPage": "데모 페이지"
+    "demoPage": "데모 페이지",
+    "mediaUploaded": "오디오/동영상이 성공적으로 업로드되었습니다",
+    "mediaUploadFailed": "오디오/동영상 업로드 실패",
+    "unsupportedFileType": "{name} 파일은 업로드할 수 없습니다. 이미지, 오디오(MP3, M4A, WAV 등), 동영상(MP4, MOV, WebM)만 지원됩니다.",
+    "fileTooLarge": "{name} 파일이 너무 큽니다. 최대 {max}까지 가능합니다.",
+    "dropMediaHere": "여기에 이미지, 오디오 또는 동영상을 드롭하세요",
+    "uploadImage": "이미지 업로드",
+    "uploadAudioVideo": "오디오 또는 동영상 업로드"
   },
   "metadata": {
     "title": "TinyMind - GitHub로 블로그 및 생각 작성하기.",

@@ -1,6 +1,13 @@
 import type { Octokit } from '@octokit/rest';
-import path from 'path';
 import { createOctokit } from './octokit';
+import {
+  classifyUpload,
+  formatMegabytes,
+  MAX_UPLOAD_BYTES,
+  MEDIA_DIRECTORIES,
+  type MediaKind,
+  type MediaUploadTarget,
+} from './media';
 import { apiCache, BoundedCache, invalidateOwner } from './cache';
 import { withRetry } from './retry';
 import { usernameSchema, validatePath } from './validation';
@@ -111,17 +118,39 @@ function getOctokit(accessToken: string | undefined) {
   return createOctokit(accessToken);
 }
 
+/**
+ * GitHub login per access token (keyed by a hash, not the token). Every
+ * authenticated operation starts by resolving the owner; without this each one
+ * paid a users.getAuthenticated round trip first. The session callback in
+ * lib/auth.ts fills it from the login already stored in the session JWT.
+ */
+const loginByToken = new BoundedCache<string>(1000, 60 * 60 * 1000);
+
+async function tokenKey(accessToken: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(accessToken));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function rememberLogin(accessToken: string, login: string): Promise<void> {
+  if (!accessToken || !usernameSchema.safeParse(login).success) return;
+  loginByToken.set(await tokenKey(accessToken), login);
+}
+
 async function getRepoInfo(accessToken: string | undefined) {
   if (!accessToken) {
     throw new Error('Access token is required');
   }
+  const repo = 'tinymind-blog';
+  const key = await tokenKey(accessToken);
+  const knownLogin = loginByToken.get(key);
+  if (knownLogin) {
+    return { owner: knownLogin, repo };
+  }
   const octokit = getOctokit(accessToken);
   try {
     const { data: user } = await octokit.users.getAuthenticated();
-    return {
-      owner: user.login,
-      repo: 'tinymind-blog', // You might want to make this configurable
-    };
+    loginByToken.set(key, user.login);
+    return { owner: user.login, repo };
   } catch (error) {
     // Worker logs are not user-visible, and @octokit/request-error already
     // redacts the authorization header. Gating this on isDev meant production
@@ -216,14 +245,45 @@ async function ensureContentStructure(octokit: Octokit, owner: string, repo: str
     }
   }
 
-  await createFileIfNotExists(octokit, owner, repo, 'content/.gitkeep', 'Initialize content directory', '');
-  await createFileIfNotExists(octokit, owner, repo, 'content/blog/.gitkeep', 'Initialize blog directory', '');
-  await createFileIfNotExists(octokit, owner, repo, 'content/thoughts.json', 'Initialize thoughts.json', '[]');
+  const files = [
+    { path: 'content/.gitkeep', message: 'Initialize content directory', content: '' },
+    { path: 'content/blog/.gitkeep', message: 'Initialize blog directory', content: '' },
+    { path: 'content/thoughts.json', message: 'Initialize thoughts.json', content: '[]' },
+  ];
+  // Check all three at once; that is the common case and it is read-only.
+  const missing = (
+    await Promise.all(
+      files.map(async (file) => {
+        try {
+          await octokit.repos.getContent({ owner, repo, path: file.path });
+          return null;
+        } catch (error) {
+          if (error instanceof Error && 'status' in error && error.status === 404) return file;
+          throw error;
+        }
+      })
+    )
+  ).filter((file): file is (typeof files)[number] => file !== null);
+  // Create one at a time: each is a commit on the same branch, and concurrent
+  // commits conflict.
+  for (const file of missing) {
+    await createFileIfNotExists(octokit, owner, repo, file.path, file.message, file.content);
+  }
 }
 
+/**
+ * Repos already known to be set up, so a write costs its own requests only.
+ * It used to re-check the repo, README and three content paths — five to six
+ * sequential GitHub round trips — before every write and upload.
+ */
+const initializedRepos = new BoundedCache<true>(1000, 60 * 60 * 1000);
+
 async function initializeGitHubStructure(octokit: Octokit, owner: string, repo: string) {
+  const key = `${owner.toLowerCase()}/${repo}`;
+  if (initializedRepos.get(key)) return;
   await ensureRepoExists(octokit, owner, repo);
   await ensureContentStructure(octokit, owner, repo);
+  initializedRepos.set(key, true);
 }
 
 // Function to generate safe file IDs from titles (handles multi-language content)
@@ -257,10 +317,28 @@ function generateSafeId(title: string): string {
   return id;
 }
 
+/**
+ * The author's own posts for the dashboard: one GraphQL query, like the
+ * public pages, instead of a directory listing plus one request per post.
+ * Always fresh (no cache), as the dashboard has always been.
+ */
 export async function getBlogPosts(accessToken: string): Promise<BlogPost[]> {
   const octokit = getOctokit(accessToken);
   const { owner, repo } = await getRepoInfo(accessToken);
-  
+
+  let entries: BlogTreeEntries | null;
+  try {
+    entries = await queryBlogTree(octokit, owner, repo);
+  } catch (error) {
+    if (isMissingRepositoryGraphqlError(error)) return [];
+    if (isGitHubError(error) && (error.status === 403 || error.status === 429)) throw error;
+    console.error(`GraphQL blog fetch failed for ${owner}/${repo}, falling back to REST:`, error);
+    return getBlogPostsRest(octokit, owner, repo);
+  }
+  return entries ? postsFromTree(octokit, owner, repo, entries) : [];
+}
+
+async function getBlogPostsRest(octokit: Octokit, owner: string, repo: string): Promise<BlogPost[]> {
   try {
     const response = await octokit.repos.getContent({
       owner,
@@ -382,7 +460,7 @@ export async function createBlogPost(
     content: Buffer.from(fullContent).toString('base64'),
   });
 
-  invalidateOwner(owner);
+  await invalidateOwner(owner);
   return { newId };
 }
 
@@ -446,7 +524,7 @@ export async function createThought(content: string, image: string | undefined, 
     await octokit.repos.createOrUpdateFileContents(updateParams);
   }, { maxAttempts: 3 });
 
-  invalidateOwner(owner);
+  await invalidateOwner(owner);
 }
 
 export async function deleteThought(id: string, accessToken: string): Promise<void> {
@@ -499,7 +577,7 @@ export async function deleteThought(id: string, accessToken: string): Promise<vo
     await octokit.repos.createOrUpdateFileContents(updateParams);
   }, { maxAttempts: 3 });
 
-  invalidateOwner(owner);
+  await invalidateOwner(owner);
 }
 
 export async function getUserLogin(accessToken: string): Promise<string> {
@@ -558,7 +636,7 @@ export async function updateThought(id: string, content: string, accessToken: st
     await octokit.repos.createOrUpdateFileContents(updateParams);
   }, { maxAttempts: 3 });
 
-  invalidateOwner(owner);
+  await invalidateOwner(owner);
 }
 
 export async function deleteBlogPost(id: string, accessToken: string): Promise<void> {
@@ -593,7 +671,7 @@ export async function deleteBlogPost(id: string, accessToken: string): Promise<v
     sha: currentFile.data.sha,
   });
 
-  invalidateOwner(owner);
+  await invalidateOwner(owner);
 }
 
 export async function updateBlogPost(
@@ -680,7 +758,7 @@ export async function updateBlogPost(
     }
   }, { maxAttempts: 3 });
 
-  invalidateOwner(owner);
+  await invalidateOwner(owner);
   return result;
 }
 
@@ -697,12 +775,11 @@ export async function uploadImage(
 
   await initializeGitHubStructure(octokit, owner, repo);
 
-  // Generate a unique filename
-  const date = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-  const id = Date.now().toString();
-  const ext = imageExtension(file);
-  const filename = `${id}${ext}`;
-  const filePath = `assets/images/${date}/${filename}`;
+  const media = classifyUpload(file.type, file.name);
+  if (media?.kind !== 'image') {
+    throw ApiError.badRequest('Only image files are allowed');
+  }
+  const { path: filePath, filename } = mediaPath(media.kind, media.extension);
 
   const content = await fileToBase64(file);
 
@@ -722,28 +799,46 @@ export async function uploadImage(
   return `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${filePath}`;
 }
 
-const IMAGE_EXTENSIONS: Record<string, string> = {
-  'image/png': '.png',
-  'image/jpeg': '.jpg',
-  'image/gif': '.gif',
-  'image/webp': '.webp',
-  'image/avif': '.avif',
-  'image/svg+xml': '.svg',
-  'image/bmp': '.bmp',
-  'image/heic': '.heic',
-};
+/**
+ * assets/<kind folder>/<YYYY-MM-DD>/<timestamp><ext>. The extension comes from
+ * classifyUpload's allowlist, never straight from the client's file name.
+ */
+function mediaPath(kind: MediaKind, extension: string) {
+  const date = new Date().toISOString().split('T')[0];
+  const filename = `${Date.now()}${extension}`;
+  return { path: `assets/${MEDIA_DIRECTORIES[kind]}/${date}/${filename}`, filename };
+}
 
 /**
- * Derive the extension from the MIME type rather than trusting file.name,
- * which is client-supplied and ends up in a repository path.
+ * First half of an audio, video or large-image upload. The browser then PUTs
+ * the file to GitHub itself: piping up to 100 MB through the Worker would hold
+ * several copies of it in a 128 MB isolate shared with other requests, and
+ * Next's middleware only buffers the first 10 MB of a request body.
+ *
+ * Validating here as well as in the browser keeps the rules server-owned, and
+ * creating the repository here covers a first-time user whose first action is
+ * an upload.
  */
-function imageExtension(file: File): string {
-  const fromMime = IMAGE_EXTENSIONS[file.type.toLowerCase()];
-  if (fromMime) {
-    return fromMime;
+export async function prepareMediaUpload(
+  file: { name: string; type: string; size: number },
+  accessToken: string
+): Promise<MediaUploadTarget> {
+  const media = classifyUpload(file.type, file.name);
+  if (!media) {
+    throw ApiError.badRequest('Only image, audio and video files are allowed');
   }
-  const fromName = path.extname(file.name).toLowerCase();
-  return /^\.[a-z0-9]{1,8}$/.test(fromName) ? fromName : '.png';
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > MAX_UPLOAD_BYTES[media.kind]) {
+    throw ApiError.badRequest(
+      `File size must be less than ${formatMegabytes(MAX_UPLOAD_BYTES[media.kind])}`
+    );
+  }
+
+  const octokit = getOctokit(accessToken);
+  const { owner, repo } = await getRepoInfo(accessToken);
+  await initializeGitHubStructure(octokit, owner, repo);
+
+  const { path: filePath, filename } = mediaPath(media.kind, media.extension);
+  return { owner, repo, path: filePath, message: `Upload ${media.kind}: ${filename}` };
 }
 
 /**
@@ -813,15 +908,15 @@ export async function getBlogPostsPublicFast(octokit: Octokit, owner: string, re
     return cachedData;
   }
 
-  let entries: NonNullable<NonNullable<BlogTreeQuery['repository']>['object']>['entries'];
+  let entries: BlogTreeEntries;
   try {
-    const data = await octokit.graphql<BlogTreeQuery>(BLOG_TREE_QUERY, { owner, repo });
+    const tree = await queryBlogTree(octokit, owner, repo);
     // A missing repository or a repository with no content/blog directory.
-    if (!data.repository?.object) {
+    if (!tree) {
       apiCache.set(cacheKey, [], 5 * 60 * 1000);
       return [];
     }
-    entries = data.repository.object.entries;
+    entries = tree;
   } catch (error) {
     if (isMissingRepositoryGraphqlError(error)) {
       throw ApiError.notFound('TinyMind profile not found');
@@ -841,30 +936,9 @@ export async function getBlogPostsPublicFast(octokit: Octokit, owner: string, re
     }
   }
 
-  const now = new Date().toISOString();
   let posts: BlogPost[];
   try {
-    posts = (await Promise.all(
-      (entries ?? [])
-        .filter((entry) => entry.type === 'blob' && entry.name.endsWith('.md') && entry.name !== '.gitkeep')
-        .map(async (entry) => {
-          let content = entry.object?.text;
-          if (typeof content !== 'string' || entry.object?.isTruncated) {
-            const response = await octokit.repos.getContent({
-              owner,
-              repo,
-              path: `content/blog/${entry.name}`,
-            });
-            if (Array.isArray(response.data) || !('content' in response.data)) {
-              throw new Error(`Unexpected response for content/blog/${entry.name}`);
-            }
-            content = Buffer.from(response.data.content, 'base64').toString('utf-8');
-          }
-          const id = entry.name.replace(/\.md$/, '');
-          const { title, date } = parseFrontmatter(content, id, now);
-          return { id, title, content, date };
-        })
-    )).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    posts = await postsFromTree(octokit, owner, repo, entries);
   } catch (error) {
     if (staleData) return staleData;
     throw error;
@@ -872,6 +946,47 @@ export async function getBlogPostsPublicFast(octokit: Octokit, owner: string, re
 
   apiCache.set(cacheKey, posts, 5 * 60 * 1000);
   return posts;
+}
+
+type BlogTreeEntries = NonNullable<NonNullable<NonNullable<BlogTreeQuery['repository']>['object']>['entries']>;
+
+/** content/blog in one GraphQL query; null when the directory does not exist. */
+async function queryBlogTree(octokit: Octokit, owner: string, repo: string): Promise<BlogTreeEntries | null> {
+  const data = await octokit.graphql<BlogTreeQuery>(BLOG_TREE_QUERY, { owner, repo });
+  if (!data.repository?.object) return null;
+  return data.repository.object.entries ?? [];
+}
+
+/** Posts from a tree, fetching only the ones GraphQL truncated. Newest first. */
+async function postsFromTree(
+  octokit: Octokit,
+  owner: string,
+  repo: string,
+  entries: BlogTreeEntries
+): Promise<BlogPost[]> {
+  const now = new Date().toISOString();
+  const posts = await Promise.all(
+    entries
+      .filter((entry) => entry.type === 'blob' && entry.name.endsWith('.md') && entry.name !== '.gitkeep')
+      .map(async (entry) => {
+        let content = entry.object?.text;
+        if (typeof content !== 'string' || entry.object?.isTruncated) {
+          const response = await octokit.repos.getContent({
+            owner,
+            repo,
+            path: `content/blog/${entry.name}`,
+          });
+          if (Array.isArray(response.data) || !('content' in response.data)) {
+            throw new Error(`Unexpected response for content/blog/${entry.name}`);
+          }
+          content = Buffer.from(response.data.content, 'base64').toString('utf-8');
+        }
+        const id = entry.name.replace(/\.md$/, '');
+        const { title, date } = parseFrontmatter(content, id, now);
+        return { id, title, content, date };
+      })
+  );
+  return posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
 export async function getBlogPostsPublic(octokit: Octokit, owner: string, repo: string): Promise<BlogPost[]> {
@@ -1094,7 +1209,7 @@ export async function createAboutPage(content: string, accessToken: string): Pro
     content: Buffer.from(content).toString('base64'),
   });
 
-  invalidateOwner(owner);
+  await invalidateOwner(owner);
 }
 
 export async function updateAboutPage(content: string, accessToken: string): Promise<void> {
@@ -1125,7 +1240,7 @@ export async function updateAboutPage(content: string, accessToken: string): Pro
     sha: currentFile.data.sha,
   });
 
-  invalidateOwner(owner);
+  await invalidateOwner(owner);
 }
 
 export async function getAboutPagePublic(octokit: Octokit, owner: string, repo: string): Promise<AboutPage | null> {

@@ -1,5 +1,5 @@
 import React, { HTMLAttributes, lazy, Suspense } from "react";
-import { transformGithubImageUrl } from "@/lib/urlUtils";
+import { MarkdownMedia } from "@/components/shared/MarkdownMedia";
 
 interface CodeProps extends HTMLAttributes<HTMLElement> {
   inline?: boolean;
@@ -48,16 +48,5 @@ export const markdownComponents = {
       {children}
     </div>
   ),
-  img: (props: { src?: string; alt?: string }) => {
-    const transformedSrc = transformGithubImageUrl(props.src);
-    return (
-      <img
-        {...props}
-        src={transformedSrc}
-        alt={props.alt || "image"}
-        loading="lazy"
-        decoding="async"
-      />
-    );
-  },
+  img: MarkdownMedia,
 };

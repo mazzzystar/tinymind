@@ -58,7 +58,14 @@
     "blogTitle": " TinyMind Blogu",
     "blogShortTitle": " Blogu",
     "blogDescription": "GitHub'da depolanan verilerle Markdown'da blog yazın ve senkronize edin.",
-    "demoPage": "Demo Sayfası"
+    "demoPage": "Demo Sayfası",
+    "mediaUploaded": "Ses/video başarıyla yüklendi",
+    "mediaUploadFailed": "Ses/video yüklenemedi",
+    "unsupportedFileType": "{name} yüklenemiyor. Desteklenenler: resimler, ses (MP3, M4A, WAV…) ve video (MP4, MOV, WebM).",
+    "fileTooLarge": "{name} çok büyük. Sınır {max}.",
+    "dropMediaHere": "Resim, ses veya videoyu buraya bırakın",
+    "uploadImage": "Resim yükle",
+    "uploadAudioVideo": "Ses veya video yükle"
   },
   "metadata": {
     "title": "TinyMind - GitHub ile blog ve düşünceler yazın.",

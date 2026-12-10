@@ -39,6 +39,15 @@ export const blogIdSchema = z.string()
   .pipe(safePathSegment);
 
 // Thought validation
+// Describes a file the browser is about to upload to GitHub itself. The
+// name only feeds the extension fallback in classifyUpload; it never becomes
+// part of the stored path.
+export const mediaUploadSchema = z.object({
+  name: z.string().max(255),
+  type: z.string().max(255),
+  size: z.number().int().positive(),
+});
+
 export const thoughtSchema = z.object({
   content: z.string()
     .min(1, 'Content is required')
@@ -87,6 +96,7 @@ export const apiActionSchema = z.enum([
   'updateAboutPage',
   'getAboutPage',
   'uploadImage',
+  'prepareMediaUpload',
 ]);
 
 export type ApiAction = z.infer<typeof apiActionSchema>;

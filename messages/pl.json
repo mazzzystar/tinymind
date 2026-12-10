@@ -58,7 +58,14 @@
     "blogTitle": " Blog TinyMind",
     "blogShortTitle": " Blog",
     "blogDescription": "Pisz i synchronizuj blogi w Markdown z danymi przechowywanymi w GitHub.",
-    "demoPage": "Strona Demonstracyjna"
+    "demoPage": "Strona Demonstracyjna",
+    "mediaUploaded": "Audio/wideo zostało pomyślnie przesłane",
+    "mediaUploadFailed": "Nie udało się przesłać audio/wideo",
+    "unsupportedFileType": "Nie można przesłać pliku {name}. Obsługiwane są obrazy, audio (MP3, M4A, WAV…) i wideo (MP4, MOV, WebM).",
+    "fileTooLarge": "Plik {name} jest za duży. Limit to {max}.",
+    "dropMediaHere": "Upuść tutaj obrazy, audio lub wideo",
+    "uploadImage": "Prześlij obraz",
+    "uploadAudioVideo": "Prześlij audio lub wideo"
   },
   "metadata": {
     "title": "TinyMind - Pisz blog i myśli z GitHub.",

@@ -58,7 +58,14 @@
     "blogTitle": " Blog TinyMind",
     "blogShortTitle": " Blog",
     "blogDescription": "Tulis dan sinkronkan blog dalam Markdown dengan data yang disimpan di GitHub.",
-    "demoPage": "Halaman Demo"
+    "demoPage": "Halaman Demo",
+    "mediaUploaded": "Audio/video berhasil diunggah",
+    "mediaUploadFailed": "Gagal mengunggah audio/video",
+    "unsupportedFileType": "{name} tidak dapat diunggah. Yang didukung: gambar, audio (MP3, M4A, WAV…), dan video (MP4, MOV, WebM).",
+    "fileTooLarge": "{name} terlalu besar. Batasnya {max}.",
+    "dropMediaHere": "Jatuhkan gambar, audio, atau video di sini",
+    "uploadImage": "Unggah gambar",
+    "uploadAudioVideo": "Unggah audio atau video"
   },
   "metadata": {
     "title": "TinyMind - Tulis blog & pemikiran dengan GitHub.",

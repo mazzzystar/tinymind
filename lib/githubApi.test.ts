@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getBlogPostsPublicFast } from "./githubApi";
+import { getBlogPostsPublicFast, prepareMediaUpload } from "./githubApi";
 
 function octokitWith(
   graphql: ReturnType<typeof vi.fn>,
@@ -50,5 +50,21 @@ describe("getBlogPostsPublicFast reliability", () => {
     await expect(
       getBlogPostsPublicFast(octokitWith(graphql, getContent), "truncated-owner-c", "tinymind-blog")
     ).rejects.toMatchObject({ status: 500 });
+  });
+});
+
+describe("prepareMediaUpload", () => {
+  // These are all rejected before any GitHub request is made.
+  it.each([
+    [{ name: "movie.mkv", type: "video/x-matroska", size: 1000 }, "Only image, audio and video"],
+    [{ name: "notes.pdf", type: "application/pdf", size: 1000 }, "Only image, audio and video"],
+    [{ name: "clip.mp4", type: "video/mp4", size: 100 * 1024 * 1024 + 1 }, "less than 100 MB"],
+    [{ name: "huge.png", type: "image/png", size: 100 * 1024 * 1024 + 1 }, "less than 100 MB"],
+    [{ name: "clip.mp4", type: "video/mp4", size: 0 }, "less than 100 MB"],
+  ])("rejects %j", async (file, message) => {
+    await expect(prepareMediaUpload(file, "token")).rejects.toMatchObject({
+      statusCode: 400,
+      message: expect.stringContaining(message),
+    });
   });
 });

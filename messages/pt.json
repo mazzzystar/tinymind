@@ -58,7 +58,14 @@
     "blogTitle": " Blog TinyMind de",
     "blogShortTitle": " Blog de",
     "blogDescription": "Escreva e sincronize blogs em Markdown com dados armazenados no GitHub.",
-    "demoPage": "Página de Demonstração"
+    "demoPage": "Página de Demonstração",
+    "mediaUploaded": "Áudio/vídeo carregado com sucesso",
+    "mediaUploadFailed": "Falha ao carregar o áudio/vídeo",
+    "unsupportedFileType": "Não é possível carregar {name}. São suportados imagens, áudio (MP3, M4A, WAV…) e vídeo (MP4, MOV, WebM).",
+    "fileTooLarge": "{name} é grande demais. O limite é {max}.",
+    "dropMediaHere": "Solte imagens, áudio ou vídeo aqui",
+    "uploadImage": "Carregar imagem",
+    "uploadAudioVideo": "Carregar áudio ou vídeo"
   },
   "metadata": {
     "title": "TinyMind - Escreva blog e pensamentos com GitHub.",

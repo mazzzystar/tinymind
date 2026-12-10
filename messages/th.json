@@ -58,7 +58,14 @@
     "blogTitle": " บล็อก TinyMind ของ",
     "blogShortTitle": " บล็อกของ",
     "blogDescription": "เขียนและซิงค์บล็อกใน Markdown โดยเก็บข้อมูลไว้ใน GitHub",
-    "demoPage": "หน้าสาธิต"
+    "demoPage": "หน้าสาธิต",
+    "mediaUploaded": "อัปโหลดเสียง/วิดีโอสำเร็จ",
+    "mediaUploadFailed": "อัปโหลดเสียง/วิดีโอล้มเหลว",
+    "unsupportedFileType": "ไม่สามารถอัปโหลด {name} ได้ รองรับเฉพาะรูปภาพ เสียง (MP3, M4A, WAV…) และวิดีโอ (MP4, MOV, WebM)",
+    "fileTooLarge": "{name} มีขนาดใหญ่เกินไป ขีดจำกัดคือ {max}",
+    "dropMediaHere": "วางรูปภาพ เสียง หรือวิดีโอที่นี่",
+    "uploadImage": "อัปโหลดรูปภาพ",
+    "uploadAudioVideo": "อัปโหลดเสียงหรือวิดีโอ"
   },
   "metadata": {
     "title": "TinyMind - เขียนบล็อกและความคิดด้วย GitHub",
