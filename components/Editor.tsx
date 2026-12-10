@@ -4,13 +4,7 @@ import React from "react";
 import { useState, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Label } from "@/components/ui/label";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Loader2 } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
 import { CgFilm, CgImage } from "react-icons/cg";
 import { useTranslations } from "next-intl";
 import type { Thought } from "@/lib/contentTypes";
@@ -18,8 +12,8 @@ import { useSession } from "next-auth/react";
 import { useToast } from "@/components/ui/use-toast";
 import { useDropzone } from "react-dropzone";
 import { Tooltip } from "react-tooltip";
-import { GrInfo } from "react-icons/gr";
 import { stripFrontmatter } from "@/lib/content";
+import { PRIMARY_BUTTON, PROSE_ARTICLE, PROSE_THOUGHT } from "@/components/shared/readingStyles";
 import {
   AUDIO_VIDEO_ACCEPT,
   classifyUpload,
@@ -35,7 +29,7 @@ const MarkdownRenderer = dynamic(
       (mod) => mod.MarkdownRenderer
     ),
   {
-    loading: () => <div className="text-sm text-gray-400">Loading preview...</div>,
+    loading: () => <div className="text-sm text-ink-faint">Loading preview...</div>,
   }
 );
 
@@ -511,214 +505,170 @@ export default function Editor({
     void uploadFiles(files);
   };
 
+  const busy = isLoading || isUploading;
+  const typeOptions: { value: "blog" | "thought" | "about"; label: string }[] = [
+    { value: "blog", label: t("blog") },
+    { value: "thought", label: t("thoughts") },
+    { value: "about", label: t("about") },
+  ];
+  const iconButton =
+    "flex cursor-pointer rounded-md p-1.5 text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink";
+
+  // The page is a sheet of paper: the text sits directly on it, with the type
+  // switch above and a quiet toolbar below. No card, no field borders.
   return (
-    <Card className="max-w-2xl mx-auto shadow-md border border-gray-100 relative">
-      {(isLoading || isUploading) && (
-        <div className="absolute inset-0 bg-white bg-opacity-75 flex flex-col items-center justify-center gap-2 z-50">
-          <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
+    <div className="relative mx-auto max-w-[660px] px-5 pb-16 pt-10">
+      {busy && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-paper/80">
+          <Loader2 className="h-6 w-6 animate-spin text-ink-faint" />
           {uploadProgress !== null && (
-            <span className="text-sm tabular-nums text-gray-500">
+            <span className="font-sans text-[13px] tabular-nums text-ink-soft">
               {Math.round(uploadProgress * 100)}%
             </span>
           )}
         </div>
       )}
-      <CardHeader className="border-b border-gray-100 pb-2">
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex flex-col items-start">
-            {type === "blog"
-              ? t("createBlogPost")
-              : type === "about"
-              ? t("editAboutPage")
-              : t("createThought")}
-            <span className="mt-2 text-xs font-normal text-gray-400 flex items-center">
-              <span className="text-gray-400">{t("publicContentWarning")}</span>
-              <GrInfo
-                className="m-1 cursor-pointer text-black"
+      {isContentLoading && type === "about" ? (
+        <div className="flex h-64 items-center justify-center gap-2 text-ink-faint">
+          <Loader2 className="h-5 w-5 animate-spin" />
+          <span className="text-sm">{t("loadingContent") || "Loading content..."}</span>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex flex-col">
+          <div role="radiogroup" className="mb-7 flex gap-6 font-sans text-[13.5px]">
+            {typeOptions.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                role="radio"
+                aria-checked={type === option.value}
+                onClick={() => handleTypeChange(option.value)}
+                disabled={busy}
+                className={`pb-0.5 transition-colors ${
+                  type === option.value
+                    ? "text-ink shadow-[inset_0_-1px_0_rgb(var(--tm-ink))]"
+                    : "text-ink-faint hover:text-ink-soft"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
+          {type === "blog" && (
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder={t("enterTitle")}
+              required
+              disabled={busy}
+              className="mb-5 w-full border-0 bg-transparent p-0 font-serif text-[30px] leading-tight tracking-[-0.01em] text-ink outline-none placeholder:text-ink-faint/70"
+            />
+          )}
+
+          <div className="relative" {...getRootProps()}>
+            <input {...getInputProps()} />
+            {isPreview ? (
+              <div className={`${type === "thought" ? PROSE_THOUGHT : PROSE_ARTICLE} min-h-[340px]`}>
+                <MarkdownRenderer content={content} />
+              </div>
+            ) : (
+              <textarea
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                onSelect={(e) => {
+                  cursorRef.current = e.currentTarget.selectionStart;
+                }}
+                onPaste={handlePaste}
+                placeholder={
+                  type === "about"
+                    ? t("writeAboutPageContent") || "Write about yourself in Markdown..."
+                    : t("writeContent")
+                }
+                required
+                disabled={busy}
+                className="block min-h-[340px] w-full resize-y border-0 bg-transparent p-0 font-serif text-[19px] leading-[1.8] text-ink caret-ink outline-none placeholder:text-ink-faint/80"
+              />
+            )}
+            {isDragActive && (
+              <div className="absolute -inset-3 flex items-center justify-center rounded-xl border border-dashed border-rule-strong bg-paper/90">
+                <p className="font-serif text-lg text-ink">{t("dropMediaHere")}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4 flex items-center gap-1 border-t border-rule pt-3 font-sans">
+            <button
+              type="button"
+              onClick={() => setIsPreview((value) => !value)}
+              aria-pressed={isPreview}
+              disabled={busy}
+              className="rounded-md px-2 py-1 text-[13.5px] text-ink-soft transition-colors hover:bg-ink/5 hover:text-ink"
+            >
+              {isPreview ? t("write") : t("preview")}
+            </button>
+            <label htmlFor="image-upload" className={iconButton} title={t("uploadImage")}>
+              <CgImage className="h-[18px] w-[18px]" aria-hidden />
+              <span className="sr-only">{t("uploadImage")}</span>
+              <input
+                id="image-upload"
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={handleFileInput}
+                disabled={busy}
+              />
+            </label>
+            <label htmlFor="media-upload" className={iconButton} title={t("uploadAudioVideo")}>
+              <CgFilm className="h-[18px] w-[18px]" aria-hidden />
+              <span className="sr-only">{t("uploadAudioVideo")}</span>
+              <input
+                id="media-upload"
+                type="file"
+                accept={AUDIO_VIDEO_ACCEPT}
+                multiple
+                className="hidden"
+                onChange={handleFileInput}
+                disabled={busy}
+              />
+            </label>
+            <span className="ml-auto flex items-center gap-1 text-[12.5px] text-ink-faint">
+              {t("publicContentWarning")}
+              <Info
+                className="h-3.5 w-3.5 cursor-pointer"
+                strokeWidth={1.75}
                 data-tooltip-id="public-content-tooltip"
+                aria-label={t("publicContentTooltip")}
               />
               <Tooltip id="public-content-tooltip" place="top">
                 {t("publicContentTooltip")}
               </Tooltip>
             </span>
-          </CardTitle>
-        </div>
-      </CardHeader>
-      <CardContent className="pt-4">
-        {isContentLoading && type === "about" ? (
-          <div className="flex items-center justify-center h-64">
-            <Loader2 className="h-8 w-8 animate-spin text-gray-500" />
-            <span className="ml-2 text-gray-500">
-              {t("loadingContent") || "Loading content..."}
-            </span>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <RadioGroup
-              value={type}
-              onValueChange={handleTypeChange}
-              className="flex space-x-4"
-            >
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem
-                  value="blog"
-                  id="blog"
-                  className={type === "blog" ? "text-white bg-black" : ""}
-                />
-                <Label htmlFor="blog" className="text-sm">
-                  {t("blog")}
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem
-                  value="thought"
-                  id="thought"
-                  className={type === "thought" ? "text-white bg-black" : ""}
-                />
-                <Label htmlFor="thought" className="text-sm">
-                  {t("thoughts")}
-                </Label>
-              </div>
-              <div className="flex items-center space-x-2">
-                <RadioGroupItem
-                  value="about"
-                  id="about"
-                  className={type === "about" ? "text-white bg-black" : ""}
-                />
-                <Label htmlFor="about" className="text-sm">
-                  {t("about")}
-                </Label>
-              </div>
-            </RadioGroup>
 
-            {type === "blog" && (
-              <Input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={t("enterTitle")}
-                required
-                className="border-gray-200 focus:border-gray-300 focus:ring-gray-300"
-                disabled={isLoading || isUploading}
-              />
-            )}
-
-            <div className="border rounded-md relative" {...getRootProps()}>
-              <input {...getInputProps()} />
-              <div className="flex border-b">
-                <button
-                  type="button"
-                  onClick={() => setIsPreview(false)}
-                  className={`text-sm px-4 py-2 ${
-                    !isPreview ? "bg-gray-100" : ""
-                  }`}
-                  disabled={isLoading || isUploading}
-                >
-                  {t("write")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsPreview(true)}
-                  className={`text-sm px-4 py-2 ${
-                    isPreview ? "bg-gray-100 border-b-2 border-black" : ""
-                  }`}
-                  disabled={isLoading || isUploading}
-                >
-                  {t("preview")}
-                </button>
-                <label
-                  htmlFor="image-upload"
-                  className="text-sm px-4 py-2 cursor-pointer hover:bg-gray-100"
-                  title={t("uploadImage")}
-                >
-                  <CgImage className="h-5 w-5" aria-hidden />
-                  <span className="sr-only">{t("uploadImage")}</span>
-                  <input
-                    id="image-upload"
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    className="hidden"
-                    onChange={handleFileInput}
-                    disabled={isLoading || isUploading}
-                  />
-                </label>
-                <label
-                  htmlFor="media-upload"
-                  className="text-sm px-4 py-2 cursor-pointer hover:bg-gray-100"
-                  title={t("uploadAudioVideo")}
-                >
-                  <CgFilm className="h-5 w-5" aria-hidden />
-                  <span className="sr-only">{t("uploadAudioVideo")}</span>
-                  <input
-                    id="media-upload"
-                    type="file"
-                    accept={AUDIO_VIDEO_ACCEPT}
-                    multiple
-                    className="hidden"
-                    onChange={handleFileInput}
-                    disabled={isLoading || isUploading}
-                  />
-                </label>
-              </div>
-              {isPreview ? (
-                <div className="p-4 prose max-w-none">
-                  <MarkdownRenderer content={content} />
-                </div>
-              ) : (
-                <Textarea
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  onSelect={(e) => {
-                    cursorRef.current = e.currentTarget.selectionStart;
-                  }}
-                  onPaste={handlePaste}
-                  placeholder={
-                    type === "about"
-                      ? t("writeAboutPageContent") ||
-                        "Write about yourself in Markdown..."
-                      : t("writeContent")
-                  }
-                  className="min-h-[300px] border-0 focus:ring-0"
-                  required
-                  disabled={isLoading || isUploading}
-                />
-              )}
-              {isDragActive && (
-                <div className="absolute inset-0 flex items-center justify-center bg-gray-100 bg-opacity-50">
-                  <p className="text-lg font-semibold">{t("dropMediaHere")}</p>
-                </div>
-              )}
-            </div>
-
+          <div className="mt-6 flex items-center justify-end gap-4 font-sans">
             {isSuccess && (
-              <div className="text-xs font-normal text-gray-400 text-center m-2">
+              <span className="text-[12.5px] text-ink-faint">
                 {type === "about"
-                  ? t("aboutPageSuccessMessage") ||
-                    "About page published successfully"
+                  ? t("aboutPageSuccessMessage") || "About page published successfully"
                   : t("successPublished")}
-              </div>
+              </span>
             )}
-
-            <div className="flex justify-center">
-              <Button
-                type="submit"
-                disabled={isLoading || isUploading}
-                className="px-12 py-5 bg-black hover:bg-gray-800"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {t("publishing")}
-                  </>
-                ) : (
-                  t("publish")
-                )}
-              </Button>
-            </div>
-          </form>
-        )}
-      </CardContent>
-    </Card>
+            <button type="submit" disabled={busy} className={PRIMARY_BUTTON}>
+              {isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {t("publishing")}
+                </>
+              ) : (
+                t("publish")
+              )}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
   );
 }

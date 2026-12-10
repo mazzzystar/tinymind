@@ -14,7 +14,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { AiOutlineEllipsis } from "react-icons/ai";
-import { FiChevronDown, FiChevronUp } from "react-icons/fi";
 import { useToast } from "@/components/ui/use-toast";
 import {
   Dialog,
@@ -25,44 +24,18 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
-import { formatTimestamp } from "@/utils/dateFormatting";
-import { MarkdownRenderer } from "@/components/shared/MarkdownRenderer";
+import { ThoughtEntry } from "@/components/shared/ThoughtEntry";
+import { PRIMARY_BUTTON } from "@/components/shared/readingStyles";
 
 export default function ThoughtsList() {
   const [thoughts, setThoughts] = useState<Thought[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [thoughtToDelete, setThoughtToDelete] = useState<string | null>(null);
-  const [expandedThoughts, setExpandedThoughts] = useState<
-    Record<string, boolean>
-  >({});
   const { data: session, status } = useSession();
   const router = useRouter();
   const t = useTranslations("HomePage");
   const { toast } = useToast();
-
-  // Check if thought content is long (more than 20 lines)
-  const isLongThought = (content: string): boolean => {
-    return content.split("\n").length > 20;
-  };
-
-  // Toggle expanded state for a thought
-  const toggleThoughtExpansion = (id: string) => {
-    setExpandedThoughts((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
-
-  // Get the content to display (truncated or full)
-  const getDisplayContent = (thought: Thought) => {
-    if (!isLongThought(thought.content) || expandedThoughts[thought.id]) {
-      return thought.content;
-    }
-
-    // Get first 15 lines if the thought is long and not expanded
-    return thought.content.split("\n").slice(0, 15).join("\n") + "\n...";
-  };
 
   useEffect(() => {
     async function fetchThoughts() {
@@ -152,33 +125,26 @@ export default function ThoughtsList() {
   }
 
   if (error && error !== "authentication_failed") {
-    return <div className="error-message">{error}</div>;
+    return <p className="mx-auto mt-16 max-w-[620px] px-5 text-center text-ink-soft">{error}</p>;
   }
 
   if (isLoading) {
-    return (
-      <div className="flex flex-col items-center mt-8 space-y-4">
-        <p className="text-gray-500">{t("readingFromGithub")}</p>
-      </div>
-    );
+    return <p className="mt-16 text-center text-sm text-ink-faint">{t("readingFromGithub")}</p>;
   }
 
   if (thoughts.length === 0) {
     return (
-      <div className="flex flex-col items-center mt-8 space-y-4">
-        <p className="text-gray-500">{t("noThoughtsYet")}</p>
-        <Button
-          onClick={() => router.push("/editor?type=thought")}
-          className="bg-black hover:bg-gray-800 text-white"
-        >
+      <div className="mt-16 flex flex-col items-center gap-5">
+        <p className="font-serif text-[17.5px] text-ink-soft">{t("noThoughtsYet")}</p>
+        <button type="button" onClick={() => router.push("/editor?type=thought")} className={PRIMARY_BUTTON}>
           {t("createThought")}
-        </Button>
+        </button>
       </div>
     );
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-4">
+    <div className="mx-auto max-w-[620px] px-5 pb-16 pt-10">
       {/* One dialog for the whole list. Rendering it inside the map mounted one
           per thought, all bound to the same boolean, so clicking delete on any
           thought opened every overlay at once. */}
@@ -206,61 +172,33 @@ export default function ThoughtsList() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <div className="space-y-4">
+      <div>
         {thoughts.map((thought) => (
-          <div
+          <ThoughtEntry
             key={thought.id}
-            className="bg-[#f9f9f9] shadow-md rounded-lg p-4 hover:shadow-lg transition-shadow duration-300 flex flex-col"
-          >
-            <div className="text-gray-800 mb-2 prose max-w-none">
+            thought={thought}
+            actions={
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    className="text-gray-700 hover:text-black float-right bg-transparent"
+                  <button
+                    type="button"
+                    aria-label={t("edit")}
+                    className="-my-1 rounded-md p-1 text-ink-faint transition-colors hover:bg-ink/5 hover:text-ink"
                   >
-                    <AiOutlineEllipsis className="h-5 w-5" />{" "}
-                  </Button>
+                    <AiOutlineEllipsis className="h-5 w-5" />
+                  </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  <DropdownMenuItem
-                    onSelect={() => setThoughtToDelete(thought.id)}
-                  >
-                    {t("delete")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      router.push(`/editor?type=thought&id=${thought.id}`);
-                    }}
-                  >
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => router.push(`/editor?type=thought&id=${thought.id}`)}>
                     {t("edit")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setThoughtToDelete(thought.id)}>
+                    {t("delete")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <MarkdownRenderer content={getDisplayContent(thought)} />
-
-              {isLongThought(thought.content) && (
-                <Button
-                  variant="ghost"
-                  className="mt-2 text-gray-500 hover:text-gray-700 flex items-center justify-center w-full"
-                  onClick={() => toggleThoughtExpansion(thought.id)}
-                >
-                  {expandedThoughts[thought.id] ? (
-                    <>
-                      <FiChevronUp className="mr-2" /> {t("showLess")}
-                    </>
-                  ) : (
-                    <>
-                      <FiChevronDown className="mr-2" /> {t("showMore")}
-                    </>
-                  )}
-                </Button>
-              )}
-            </div>
-            <small className="text-gray-500 self-end mt-2">
-              {formatTimestamp(thought.timestamp)}
-            </small>
-          </div>
+            }
+          />
         ))}
       </div>
     </div>

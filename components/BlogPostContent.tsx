@@ -1,7 +1,10 @@
+"use client";
+
 import React, { memo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { format } from "date-fns";
+import { useLocale } from "next-intl";
 import { MarkdownRenderer } from "@/components/shared/MarkdownRenderer";
+import { ArticleView } from "@/components/shared/ArticleView";
+import { formatPostDate } from "@/lib/dates";
 
 interface BlogPostContentProps {
   title: string;
@@ -10,29 +13,16 @@ interface BlogPostContentProps {
   headerContent?: React.ReactNode;
 }
 
-function BlogPostContentComponent({
-  title,
-  date,
-  content,
-  headerContent,
-}: BlogPostContentProps) {
+function BlogPostContentComponent({ title, date, content, headerContent }: BlogPostContentProps) {
+  const locale = useLocale();
   return (
-    <Card className="max-w-3xl mx-auto mt-8">
-      <CardHeader className="flex justify-between items-start">
-        <div>
-          <CardTitle className="text-3xl font-bold">{title}</CardTitle>
-          <p className="text-sm text-gray-500">
-            {format(new Date(date), "MMMM d, yyyy")}
-          </p>
-        </div>
-        {headerContent}
-      </CardHeader>
-      <CardContent>
-        <div className="prose max-w-none dark:prose-invert">
-          <MarkdownRenderer content={content} />
-        </div>
-      </CardContent>
-    </Card>
+    <ArticleView
+      title={title}
+      meta={<time dateTime={date}>{formatPostDate(date, locale)}</time>}
+      actions={headerContent}
+    >
+      <MarkdownRenderer content={content} />
+    </ArticleView>
   );
 }
 

@@ -35,7 +35,7 @@ export function MarkdownMedia(props: MarkdownMediaProps) {
         preload="metadata"
         src={withFirstFrame(url)}
         aria-label={alt || undefined}
-        className="max-w-full max-h-[70vh] rounded-md"
+        className="max-w-full max-h-[70vh] rounded-md ring-1 ring-ink/10"
       >
         <a href={url}>{alt || url}</a>
       </video>
@@ -65,6 +65,7 @@ export function MarkdownMedia(props: MarkdownMediaProps) {
       alt={alt || "image"}
       loading="lazy"
       decoding="async"
+      className="rounded-md ring-1 ring-ink/10"
     />
   );
 }

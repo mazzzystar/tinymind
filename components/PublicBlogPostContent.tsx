@@ -1,8 +1,9 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { getLocale } from "next-intl/server";
 import { ServerMarkdownRenderer } from "@/components/shared/ServerMarkdownRenderer";
-import { format } from "date-fns";
+import { ArticleView } from "@/components/shared/ArticleView";
+import { formatPostDate } from "@/lib/dates";
 
-export function PublicBlogPostContent({
+export async function PublicBlogPostContent({
   title,
   date,
   content,
@@ -11,19 +12,10 @@ export function PublicBlogPostContent({
   date: string;
   content: string;
 }) {
+  const locale = await getLocale();
   return (
-    <Card className="mx-auto mt-8 max-w-3xl">
-      <CardHeader>
-        <CardTitle className="text-3xl font-bold">{title}</CardTitle>
-        <p className="text-sm text-gray-500">
-          {format(new Date(date), "MMMM d, yyyy")}
-        </p>
-      </CardHeader>
-      <CardContent>
-        <div className="prose max-w-none dark:prose-invert">
-          <ServerMarkdownRenderer content={content} />
-        </div>
-      </CardContent>
-    </Card>
+    <ArticleView title={title} meta={<time dateTime={date}>{formatPostDate(date, locale)}</time>}>
+      <ServerMarkdownRenderer content={content} />
+    </ArticleView>
   );
 }

@@ -11,12 +11,56 @@ const config = {
   ],
   theme: {
   	extend: {
+  		// UI text: the system face (SF + PingFang on Apple). Reading text: the
+  		// same serif stack as mazzzystar.com. Both ship with the OS — no webfont.
+  		// Non-Apple systems fall back to Palatino Linotype / Georgia for Latin
+  		// and to a CJK sans (YaHei), since their CJK serifs read poorly on screen.
+  		fontFamily: {
+  			sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"PingFang SC"', '"Hiragino Sans"', '"Apple SD Gothic Neo"', '"Noto Sans CJK SC"', '"Microsoft YaHei"', 'system-ui', 'sans-serif', '"Apple Color Emoji"', '"Segoe UI Emoji"'],
+  			serif: ['"Iowan Old Style"', '"Palatino Linotype"', 'Palatino', 'Georgia', '"Songti SC"', '"Hiragino Mincho ProN"', 'AppleMyungjo', '"Noto Serif CJK SC"', '"Source Han Serif SC"', '"PingFang SC"', '"Microsoft YaHei"', 'serif', '"Apple Color Emoji"', '"Segoe UI Emoji"'],
+  		},
+  		boxShadow: {
+  			float: 'var(--tm-shadow-float)',
+  		},
+  		typography: {
+  			// `prose prose-paper`: Markdown in the palette from app/globals.css.
+  			paper: {
+  				css: {
+  					'--tw-prose-body': 'rgb(var(--tm-ink-body))',
+  					'--tw-prose-headings': 'rgb(var(--tm-ink))',
+  					'--tw-prose-lead': 'rgb(var(--tm-ink-soft))',
+  					'--tw-prose-links': 'rgb(var(--tm-ink))',
+  					'--tw-prose-bold': 'rgb(var(--tm-ink))',
+  					'--tw-prose-counters': 'rgb(var(--tm-ink-faint))',
+  					'--tw-prose-bullets': 'rgb(var(--tm-rule-strong))',
+  					'--tw-prose-hr': 'rgb(var(--tm-rule))',
+  					'--tw-prose-quotes': 'rgb(var(--tm-ink-soft))',
+  					'--tw-prose-quote-borders': 'rgb(var(--tm-rule-strong))',
+  					'--tw-prose-captions': 'rgb(var(--tm-ink-faint))',
+  					'--tw-prose-code': 'rgb(var(--tm-ink))',
+  					'--tw-prose-th-borders': 'rgb(var(--tm-rule-strong))',
+  					'--tw-prose-td-borders': 'rgb(var(--tm-rule))',
+  				},
+  			},
+  		},
   		borderRadius: {
   			lg: 'var(--radius)',
   			md: 'calc(var(--radius) - 2px)',
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+  			paper: 'rgb(var(--tm-paper) / <alpha-value>)',
+  			surface: 'rgb(var(--tm-surface) / <alpha-value>)',
+  			ink: {
+  				DEFAULT: 'rgb(var(--tm-ink) / <alpha-value>)',
+  				body: 'rgb(var(--tm-ink-body) / <alpha-value>)',
+  				soft: 'rgb(var(--tm-ink-soft) / <alpha-value>)',
+  				faint: 'rgb(var(--tm-ink-faint) / <alpha-value>)',
+  			},
+  			rule: {
+  				DEFAULT: 'rgb(var(--tm-rule) / <alpha-value>)',
+  				strong: 'rgb(var(--tm-rule-strong) / <alpha-value>)',
+  			},
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

@@ -1,5 +1,5 @@
 import { Metadata } from "next";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ArticleView } from "@/components/shared/ArticleView";
 import { getPublicAboutPage, isPublicProfileNotFound } from "@/lib/publicData";
 import { notFound } from "next/navigation";
 import { ServerMarkdownRenderer } from "@/components/shared/ServerMarkdownRenderer";
@@ -63,33 +63,13 @@ export default async function PublicAboutPage({
     throw error;
   }
 
-  if (!aboutPage) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-8">
-        <Card>
-          <CardHeader>
-            <CardTitle>About {username}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-gray-500">
-              {username} hasn&apos;t written an about page yet.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>About {username}</CardTitle>
-        </CardHeader>
-        <CardContent className="prose max-w-none">
-          <ServerMarkdownRenderer content={aboutPage.content} />
-        </CardContent>
-      </Card>
-    </div>
+    <ArticleView title={`About ${username}`}>
+      {aboutPage ? (
+        <ServerMarkdownRenderer content={aboutPage.content} />
+      ) : (
+        <p className="text-ink-soft">{username} hasn&apos;t written an about page yet.</p>
+      )}
+    </ArticleView>
   );
 }

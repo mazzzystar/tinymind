@@ -1,11 +1,11 @@
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { getAboutPage } from "@/lib/githubApi";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import GitHubSignInButton from "@/components/GitHubSignInButton";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { FiEdit } from "react-icons/fi";
+import { ARTICLE_ACTION_CLASS, ArticleView } from "@/components/shared/ArticleView";
+import { PRIMARY_BUTTON } from "@/components/shared/readingStyles";
 import { getTranslations } from "next-intl/server";
 import { ServerMarkdownRenderer } from "@/components/shared/ServerMarkdownRenderer";
 
@@ -30,45 +30,32 @@ export default async function AboutPage() {
 
   if (loadError) {
     return (
-      <div className="error-message">
+      <p className="mx-auto mt-16 max-w-[660px] px-5 text-center text-ink-soft">
         The about page is temporarily unavailable. Please try again shortly.
-      </div>
+      </p>
     );
   }
 
   return (
-      <div className="container mx-auto px-4 py-8 max-w-2xl">
-        <Card className="shadow-sm border border-gray-100">
-          <CardHeader className="border-b border-gray-100 pb-2">
-            <div className="flex items-center justify-between">
-              <h1 className="text-3xl font-bold">{t("about")}</h1>
-              <Button variant="outline" asChild size="sm">
-                <Link href="/editor?type=about">
-                  <FiEdit className="mr-1" />
-                  {t("edit")}
-                </Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="py-6">
-            {aboutPage ? (
-              <div className="prose max-w-none text-gray-800">
-                <ServerMarkdownRenderer content={aboutPage.content} />
-              </div>
-            ) : (
-              <div className="text-center text-gray-400 py-10">
-                <p className="mb-4">
-                  You haven&apos;t created an about page yet.
-                </p>
-                <Button asChild>
-                  <Link href="/editor?type=about">
-                    {t("createAboutPage") || "Create About Page"}
-                  </Link>
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+    <ArticleView
+      title={t("about")}
+      actions={
+        <Link href="/editor?type=about" className={ARTICLE_ACTION_CLASS}>
+          <FiEdit className="h-3.5 w-3.5" aria-hidden />
+          {t("edit")}
+        </Link>
+      }
+    >
+      {aboutPage ? (
+        <ServerMarkdownRenderer content={aboutPage.content} />
+      ) : (
+        <div className="not-prose flex flex-col items-start gap-5 font-sans">
+          <p className="font-serif text-[17.5px] text-ink-soft">You haven&apos;t created an about page yet.</p>
+          <Link href="/editor?type=about" className={PRIMARY_BUTTON}>
+            {t("createAboutPage") || "Create About Page"}
+          </Link>
+        </div>
+      )}
+    </ArticleView>
   );
 }

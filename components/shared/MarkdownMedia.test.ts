@@ -37,7 +37,7 @@ describe.each(Object.entries(renderers))("%s markdown renderer", (_name, render)
   });
 
   it("still renders images as lazy images", () => {
-    expect(html).toContain(`<img src="${raw}/images/2026-12-10/3.png" alt="photo.png" loading="lazy" decoding="async"/>`);
+    expect(html).toContain(`<img src="${raw}/images/2026-12-10/3.png" alt="photo.png" loading="lazy" decoding="async" class="rounded-md ring-1 ring-ink/10"/>`);
   });
 
   it("does not leak the markdown AST node into the DOM", () => {

@@ -30,9 +30,9 @@ export default function CreateButton({
           ? (messages.createNewThought as string)
           : (messages.createNewBlogPost as string)
       }
-      className="fixed bottom-9 right-9 p-2 bg-primary text-primary-foreground hover:bg-primary/90 rounded-full shadow-lg z-20 flex items-center justify-center"
+      className="fixed bottom-16 right-6 z-20 flex h-12 w-12 items-center justify-center rounded-full bg-ink text-paper shadow-float transition-colors hover:bg-ink/85 sm:bottom-20 sm:right-10"
     >
-      <FiPlus className="w-6 h-6" />
+      <FiPlus className="h-5 w-5" />
       <span className="sr-only">
         {isThoughtsPage
           ? (messages.createNewThought as string)

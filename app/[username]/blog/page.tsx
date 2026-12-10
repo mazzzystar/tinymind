@@ -64,8 +64,8 @@ export default async function PublicBlogListPage({
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
-      <div className="max-w-2xl mx-auto">
+    <div className="mx-auto max-w-[660px] px-5">
+      <div>
         <PublicBlogList posts={blogPosts} username={username} />
       </div>
     </div>

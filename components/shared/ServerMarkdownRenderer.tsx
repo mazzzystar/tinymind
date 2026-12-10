@@ -6,6 +6,7 @@ import rehypeKatex from "rehype-katex";
 import { SyntaxHighlighter } from "@/components/shared/syntaxHighlighter";
 import { tomorrow } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { MarkdownMedia } from "@/components/shared/MarkdownMedia";
+import { LINK_CLASS, QUOTE_CLASS } from "@/components/shared/readingStyles";
 import { containsMath } from "@/lib/markdown";
 import "katex/dist/katex.min.css";
 
@@ -37,21 +38,12 @@ export function ServerMarkdownRenderer({ content }: { content: string }) {
             </code>
           );
         },
-        a: ({ children, ...props }) => (
-          <a
-            {...props}
-            className="break-words text-gray-400 no-underline transition-colors duration-200 hover:text-gray-600 hover:underline hover:underline-offset-4"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+        a: ({ children, href }) => (
+          <a href={href} className={LINK_CLASS} target="_blank" rel="noopener noreferrer">
             {children}
           </a>
         ),
-        blockquote: ({ children }) => (
-          <div className="border-l-4 border-gray-200 pl-4 text-gray-400">
-            {children}
-          </div>
-        ),
+        blockquote: ({ children }) => <div className={QUOTE_CLASS}>{children}</div>,
         img: MarkdownMedia,
       }}
     >

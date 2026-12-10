@@ -64,7 +64,7 @@ export default async function PublicThoughtsPage({
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
+    <div className="mx-auto max-w-[620px] px-5 pb-16 pt-10">
       <PublicThoughtsList thoughts={thoughts} />
     </div>
   );

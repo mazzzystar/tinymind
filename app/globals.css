@@ -1,66 +1,73 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+ * Design tokens — "paper and ink" (the A direction, after mazzzystar.com).
+ *
+ * One warm temperature everywhere, no pure white or black. Text uses ink plus
+ * two greys; both greys are solid colours, never opacity over a surface:
+ *   ink        titles, actions                 17.6:1 on paper
+ *   ink-body   long-form reading               13.9:1
+ *   ink-soft   secondary text, inactive nav     6.9:1
+ *   ink-faint  dates and other metadata         3.8:1  (never below 12px)
+ * Content sits on the paper with hairline rules; only floating things
+ * (menus, dialogs, toasts, the create button) get a shadow.
+ *
+ * Tailwind reads these as rgb(var(--tm-*) / <alpha-value>) — see
+ * tailwind.config.js — so `text-ink`, `border-rule`, `bg-ink/5` all work.
+ */
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 3.9%;
-    --primary: 0 0% 9%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
-    --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
-    --accent-foreground: 0 0% 9%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
-    --ring: 0 0% 3.9%;
+    --tm-paper: 250 249 246;      /* #FAF9F6 */
+    --tm-surface: 255 254 252;    /* #FFFEFC  floating panels */
+    --tm-muted: 241 239 234;      /* #F1EFEA  pressed / selected fills */
+    --tm-ink: 20 19 17;           /* #141311 */
+    --tm-ink-body: 43 40 36;      /* #2B2824 */
+    --tm-ink-soft: 89 87 83;      /* #595753 */
+    --tm-ink-faint: 131 126 117;  /* #837E75 */
+    --tm-rule: 232 228 219;       /* #E8E4DB */
+    --tm-rule-strong: 201 196 184;/* #C9C4B8 */
+    --tm-shadow-float: 0 8px 24px -6px rgb(41 35 27 / 0.16), 0 0 0 0.5px rgb(41 35 27 / 0.08);
+
+    /* shadcn/ui tokens, pointed at the same palette (HSL triplets). */
+    --background: 45 28.6% 97.3%;
+    --foreground: 40 8.1% 7.3%;
+    --card: 45 28.6% 97.3%;
+    --card-foreground: 40 8.1% 7.3%;
+    --popover: 40 100% 99.4%;
+    --popover-foreground: 40 8.1% 7.3%;
+    --primary: 40 8.1% 7.3%;
+    --primary-foreground: 45 28.6% 97.3%;
+    --secondary: 43 20% 93.1%;
+    --secondary-foreground: 40 8.1% 7.3%;
+    --muted: 43 20% 93.1%;
+    --muted-foreground: 40 3.5% 33.7%;
+    --accent: 43 20% 93.1%;
+    --accent-foreground: 40 8.1% 7.3%;
+    --destructive: 6 62% 45%;
+    --destructive-foreground: 45 28.6% 97.3%;
+    --border: 42 22% 88.4%;
+    --input: 42 13.6% 75.5%;
+    --ring: 40 8.1% 7.3%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 0.5rem
-  }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%
+    --radius: 0.625rem;
   }
 }
+
 @layer base {
   * {
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-paper text-ink font-sans antialiased;
+    font-synthesis: none;
+  }
+  ::selection {
+    background: rgb(var(--tm-ink) / 0.12);
   }
 }

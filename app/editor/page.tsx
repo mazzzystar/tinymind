@@ -22,8 +22,6 @@ export default async function EditorPage({
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8">
-      <EditorComponent defaultType={defaultType} />
-    </div>
+    <EditorComponent defaultType={defaultType} />
   );
 }

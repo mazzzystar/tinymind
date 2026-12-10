@@ -1,5 +1,6 @@
 import React, { HTMLAttributes, lazy, Suspense } from "react";
 import { MarkdownMedia } from "@/components/shared/MarkdownMedia";
+import { LINK_CLASS, QUOTE_CLASS } from "@/components/shared/readingStyles";
 
 interface CodeProps extends HTMLAttributes<HTMLElement> {
   inline?: boolean;
@@ -33,20 +34,13 @@ export const markdownComponents = {
       </code>
     );
   },
-  a: ({ children, ...props }: { children?: React.ReactNode; href?: string }) => (
-    <a
-      {...props}
-      className="text-gray-400 no-underline hover:text-gray-600 hover:underline hover:underline-offset-4 transition-colors duration-200 break-words"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
+  a: ({ children, href }: { children?: React.ReactNode; href?: string }) => (
+    <a href={href} className={LINK_CLASS} target="_blank" rel="noopener noreferrer">
       {children}
     </a>
   ),
   blockquote: ({ children }: { children?: React.ReactNode }) => (
-    <div className="pl-4 border-l-4 border-gray-200 text-gray-400">
-      {children}
-    </div>
+    <div className={QUOTE_CLASS}>{children}</div>
   ),
   img: MarkdownMedia,
 };

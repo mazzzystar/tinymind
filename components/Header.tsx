@@ -3,7 +3,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useSession } from "next-auth/react";
-import { Button } from "@/components/ui/button";
 import { usePathname } from "next/navigation";
 import { FaGithub } from "react-icons/fa";
 import ChromeIcon from "@/components/icons/ChromeIcon";
@@ -37,47 +36,45 @@ export default function Header({
   const { data: session, status } = useSession();
   const pathname = usePathname();
   const t = useTranslations("HomePage");
-  const publicUsername = useMemo(
-    () => propUsername ?? publicUsernameFromPath(pathname),
-    [pathname, propUsername]
-  );
+  // The profile being viewed, if any.
+  const profile = useMemo(() => {
+    const username = propUsername ?? publicUsernameFromPath(pathname);
+    return username ? { owner: username, base: `/${username}` } : null;
+  }, [pathname, propUsername]);
 
   // The login arrives with the session, so this resolves on first render
   // rather than after a round-trip to /api/github.
   const avatarUrl = useMemo(() => {
-    const owner = publicUsername ?? session?.user?.username;
+    const owner = profile?.owner ?? session?.user?.username;
     return owner ? `https://github.com/${owner}.png` : "/icon.jpg";
-  }, [publicUsername, session?.user?.username]);
+  }, [profile, session?.user?.username]);
 
   const isLoggedIn = !!session?.user && status === "authenticated";
-  const isOnPublicProfilePage = !!publicUsername;
+  const isOnPublicProfilePage = !!profile;
 
   // Memoize active tab calculation
   const activeTab = useMemo(() => {
-    if (isOnPublicProfilePage) {
-      if (pathname === `/${publicUsername}/thoughts`) return "thoughts";
-      if (pathname === `/${publicUsername}/about`) return "about";
-      if (
-        pathname === `/${publicUsername}` ||
-        pathname.startsWith(`/${publicUsername}/blog`)
-      )
-        return "blog";
+    if (profile) {
+      if (pathname === `${profile.base}/thoughts`) return "thoughts";
+      if (pathname === `${profile.base}/about`) return "about";
       return "blog";
     } else {
+      // The editor belongs to none of the tabs (it writes all three kinds).
+      if (pathname === "/editor") return null;
       if (pathname === "/blog" || pathname.startsWith("/blog/")) return "blog";
       if (pathname === "/about") return "about";
       if (pathname === "/" || pathname === "/thoughts") return "thoughts";
       return "thoughts";
     }
-  }, [isOnPublicProfilePage, pathname, publicUsername]);
+  }, [pathname, profile]);
 
   // Memoize navigation URLs
   const navUrls = useMemo(() => {
-    if (isOnPublicProfilePage) {
+    if (profile) {
       return {
-        blog: `/${publicUsername}/blog`,
-        thoughts: `/${publicUsername}/thoughts`,
-        about: `/${publicUsername}/about`,
+        blog: `${profile.base}/blog`,
+        thoughts: `${profile.base}/thoughts`,
+        about: `${profile.base}/about`,
       };
     } else {
       return {
@@ -86,83 +83,71 @@ export default function Header({
         about: "/about",
       };
     }
-  }, [isOnPublicProfilePage, publicUsername]);
+  }, [profile]);
 
   const shouldShowTabs = isLoggedIn || isOnPublicProfilePage;
 
+  const owner = profile?.owner ?? session?.user?.username;
+  const tabs = [
+    { id: "blog", href: navUrls.blog, label: t("blog") },
+    { id: "thoughts", href: navUrls.thoughts, label: t("thoughts") },
+    { id: "about", href: navUrls.about, label: t("about") },
+  ];
+
   return (
-    <header className="fixed top-0 left-0 right-0 py-4 bg-card border-b border-gray-100 z-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center">
+    <header className="fixed left-0 right-0 top-0 z-10 border-b border-rule bg-paper/95 backdrop-blur-sm">
+      <div className="mx-auto grid h-16 max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-4 px-5">
+        <Link
+          href={profile ? profile.base : "/"}
+          className="flex min-w-0 items-center gap-2.5 justify-self-start"
+        >
+          <Image
+            src={avatarUrl}
+            alt="Home"
+            width={28}
+            height={28}
+            className="rounded-full ring-1 ring-ink/10"
+            unoptimized={avatarUrl.startsWith("https://github.com/")}
+          />
+          <span className="hidden truncate font-serif text-[19px] text-ink sm:inline">{owner ?? "TinyMind"}</span>
+        </Link>
+        {shouldShowTabs ? (
+          <nav className="flex items-center gap-6 sm:gap-8">
+            {tabs.map((tab) => (
+              <Link
+                key={tab.id}
+                href={tab.href}
+                aria-current={activeTab === tab.id ? "page" : undefined}
+                className={`pb-0.5 font-serif text-[16.5px] transition-colors ${
+                  activeTab === tab.id ? "text-ink shadow-[inset_0_-1px_0_rgb(var(--tm-ink))]" : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                {tab.label}
+              </Link>
+            ))}
+          </nav>
+        ) : (
+          <span />
+        )}
+        <div className="flex items-center gap-3.5 justify-self-end">
           <Link
-            href={isOnPublicProfilePage ? `/${publicUsername}` : "/"}
-            className=""
+            href="https://chromewebstore.google.com/detail/tinymind-quick-thoughts/gpfojneflmaoemniapdcgikfehpiocag"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Get Chrome Extension"
           >
-            <Image
-              src={avatarUrl}
-              alt="Home"
-              width={32}
-              height={32}
-              className="rounded-full"
-              unoptimized={avatarUrl.startsWith("https://github.com/")}
-            />
+            <ChromeIcon size={20} />
           </Link>
-          {shouldShowTabs && (
-            <div className="flex-grow flex justify-center">
-              <div className="flex space-x-2 sm:space-x-4 w-full justify-center">
-                <Button
-                  asChild
-                  variant="ghost"
-                  className={`text-lg font-normal border-0 transition-colors duration-150 ${
-                    activeTab === "blog" ? "text-black" : "text-gray-300"
-                  }`}
-                >
-                  <Link href={navUrls.blog}>{t("blog")}</Link>
-                </Button>
-                <Button
-                  asChild
-                  variant="ghost"
-                  className={`text-lg font-normal border-0 transition-colors duration-150 ${
-                    activeTab === "thoughts" ? "text-black" : "text-gray-300"
-                  }`}
-                >
-                  <Link href={navUrls.thoughts}>{t("thoughts")}</Link>
-                </Button>
-                <Button
-                  asChild
-                  variant="ghost"
-                  className={`text-lg font-normal border-0 transition-colors duration-150 ${
-                    activeTab === "about" ? "text-black" : "text-gray-300"
-                  }`}
-                >
-                  <Link href={navUrls.about}>
-                    {t("about")}
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          )}
-          <div className="flex items-center space-x-3">
-            <Link
-              href="https://chromewebstore.google.com/detail/tinymind-quick-thoughts/gpfojneflmaoemniapdcgikfehpiocag"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-gray-500 hover:text-black transition-colors"
-              title="Get Chrome Extension"
-            >
-              <ChromeIcon size={22} />
-            </Link>
-            <Link
-              href="https://github.com/mazzzystar/tinymind"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-black hover:text-gray-500"
-              aria-label="TinyMind on GitHub"
-              title="TinyMind on GitHub"
-            >
-              <FaGithub size={24} />
-            </Link>
-          </div>
+          <Link
+            href="https://github.com/mazzzystar/tinymind"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-ink-soft transition-colors hover:text-ink"
+            aria-label="TinyMind on GitHub"
+            title="TinyMind on GitHub"
+          >
+            <FaGithub size={20} />
+          </Link>
         </div>
       </div>
     </header>

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { gowun_wodum } from "@/components/ui/font";
 import "./globals.css";
 import Header from "@/components/Header";
 import { SessionProvider } from "../components/SessionProvider";
@@ -92,11 +91,11 @@ export default async function RootLayout({
         gtag('js', new Date());
         gtag('config', 'G-1MF16MH92D');
       `}</Script>
-      <body className={gowun_wodum.className}>
+      <body>
         <NextIntlClientProvider messages={messages}>
           <SessionProvider>
             <Header />
-            <main className="pt-20 pb-20">{children}</main>
+            <main className="pb-16 pt-16">{children}</main>
             <Footer />
             <CreateButton messages={messages} />
             <Toaster />

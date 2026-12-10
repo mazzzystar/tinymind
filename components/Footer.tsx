@@ -15,23 +15,16 @@ const Footer = () => {
 
   const owner = userLogin;
   const repo = "tinymind-blog";
+  const link = "text-ink-soft transition-colors hover:text-ink";
 
   return (
-    <footer className="fixed bottom-0 left-0 w-full border-t border-gray-200 bg-white py-3 text-center text-sm">
-      <div className="container mx-auto px-4 text-gray-400">
-        <Link
-          href={`/${owner}`}
-          className="hover:text-black transition-colors duration-200 mr-4"
-        >
+    <footer className="fixed bottom-0 left-0 w-full border-t border-rule bg-paper/95 py-3 text-center text-[13px] backdrop-blur-sm">
+      <div className="flex items-center justify-center gap-4 px-4 text-ink-faint">
+        <Link href={`/${owner}`} className={link}>
           {t("myHomepage")}
         </Link>
-        |
-        <Link
-          href={`https://github.com/${owner}/${repo}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="hover:text-black transition-colors duration-200 ml-4"
-        >
+        <span aria-hidden>·</span>
+        <Link href={`https://github.com/${owner}/${repo}`} target="_blank" rel="noopener noreferrer" className={link}>
           {t("dataStoredOnGithub")}
         </Link>
       </div>

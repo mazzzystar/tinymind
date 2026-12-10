@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { BlogPostContent } from "@/components/BlogPostContent";
+import { ARTICLE_ACTION_CLASS } from "@/components/shared/ArticleView";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { AiOutlineLoading3Quarters } from "react-icons/ai";
@@ -114,8 +115,8 @@ export default function BlogPostClient({ id }: { id: string }) {
   if (loadError) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h1 className="mb-3 text-2xl font-bold">Blog post unavailable</h1>
-        <p className="mb-6 text-gray-600">
+        <h1 className="mb-3 font-serif text-[26px] text-ink">Blog post unavailable</h1>
+        <p className="mb-6 text-ink-soft">
           The post could not be loaded. It may have been removed, or GitHub may
           be temporarily unavailable.
         </p>
@@ -127,7 +128,7 @@ export default function BlogPostClient({ id }: { id: string }) {
   if (status === "loading" || !post) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <AiOutlineLoading3Quarters className="animate-spin text-4xl" />
+        <AiOutlineLoading3Quarters className="animate-spin text-2xl text-ink-faint" />
       </div>
     );
   }
@@ -135,23 +136,15 @@ export default function BlogPostClient({ id }: { id: string }) {
   const contentWithoutFrontmatter = stripFrontmatter(post.content);
 
   const headerContent = (
-    <div className="flex items-center gap-2">
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => router.push(`/editor?type=blog&id=${id}`)}
-      >
-        <FiEdit className="h-4 w-4 mr-1" />
+    <>
+      <button type="button" className={ARTICLE_ACTION_CLASS} onClick={() => router.push(`/editor?type=blog&id=${id}`)}>
+        <FiEdit className="h-3.5 w-3.5" aria-hidden />
         {t("edit")}
-      </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setIsDeleteDialogOpen(true)}
-      >
-        <FiTrash2 className="h-4 w-4 mr-1" />
+      </button>
+      <button type="button" className={ARTICLE_ACTION_CLASS} onClick={() => setIsDeleteDialogOpen(true)}>
+        <FiTrash2 className="h-3.5 w-3.5" aria-hidden />
         {t("delete")}
-      </Button>
+      </button>
 
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <DialogContent>
@@ -176,7 +169,7 @@ export default function BlogPostClient({ id }: { id: string }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 
   return (
