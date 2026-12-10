@@ -47,9 +47,9 @@ function setup(start = 1_000_000) {
     });
   });
   const ctx = { waitUntil: (p: Promise<unknown>) => void background.push(p) };
-  const serve = async (path: string, init: RequestInit = {}, version = "v1") => {
+  const serve = async (path: string, init: RequestInit = {}, version = "v1", host = "tinymind.me") => {
     const response = await serveWithEdgeCache(
-      new Request(`https://tinymind.me${path}`, init),
+      new Request(`https://${host}${path}`, init),
       ctx,
       origin,
       { version, cache: cache as unknown as Cache, now: () => clock }
@@ -177,6 +177,15 @@ describe("serveWithEdgeCache", () => {
       await serve("/alice");
       expect(cache.pageKeys()).toHaveLength(0);
     }
+  });
+
+  it("never answers another host from the apex's entry (www must still redirect)", async () => {
+    const { serve, origin } = setup();
+    await serve("/alice"); // cached for tinymind.me
+    origin.mockResolvedValueOnce(new Response(null, { status: 308, headers: { location: "https://tinymind.me/alice" } }));
+    const www = await serve("/alice", {}, "v1", "www.tinymind.me");
+    expect(www.response.status).toBe(308);
+    expect((await serve("/alice")).status).toBe("HIT");
   });
 
   it("serves the home page shell from cache without touching generations", async () => {

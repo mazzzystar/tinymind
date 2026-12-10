@@ -116,6 +116,9 @@ export async function cacheKey(request: Request, version: string, generation: st
   return [
     `${KEY_ORIGIN}/__edge-cache`,
     encodeURIComponent(version),
+    // Per host: www.tinymind.me must reach the middleware that redirects it
+    // to the apex, not be answered with the apex's cached page.
+    encodeURIComponent(url.host),
     locale,
     generation,
     variant.slice(0, 32),
